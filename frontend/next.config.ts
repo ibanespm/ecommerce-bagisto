@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
+    // Solo en desarrollo: Next bloquea imágenes desde IPs locales (anti-SSRF).
+    dangerouslyAllowLocalIP: /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(
+      process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT ?? "",
+    ),
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
     remotePatterns: [
