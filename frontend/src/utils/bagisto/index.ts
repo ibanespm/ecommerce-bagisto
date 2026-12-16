@@ -455,10 +455,10 @@ export async function subscribeUser(
 export async function getThemeCustomization(): Promise<ThemeCustomizationResult> {
   try {
     const [footerRes, servicesRes] = await Promise.all([
-      cachedGraphQLRequest<GetFooterResponse>("static", GET_FOOTER, {
+      cachedGraphQLRequest<GetFooterResponse>("settings", GET_FOOTER, {
         type: "footer_links",
       }),
-      cachedGraphQLRequest<GetFooterResponse>("static", GET_FOOTER, {
+      cachedGraphQLRequest<GetFooterResponse>("settings", GET_FOOTER, {
         type: "services_content",
       }),
     ]);

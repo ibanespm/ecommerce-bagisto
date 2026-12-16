@@ -39,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" data-palette="azul" suppressHydrationWarning>
       <head>
       </head>
       <body className={clsx(

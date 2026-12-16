@@ -35,7 +35,9 @@ export function useFilters(filterAttributes: FilterAttribute[]) {
     next.delete(PAGE);
     next.delete("cursor");
     next.delete("before");
-    startTransition(() => router.replace(createUrl(pathname, next), { scroll: false }));
+    // Desde la portada los filtros llevan al listado.
+    const target = pathname === "/" ? "/search" : pathname;
+    startTransition(() => router.replace(createUrl(target, next), { scroll: false }));
   };
 
   const toggleOption = (code: string, optionId: string) => {

@@ -1,6 +1,6 @@
 import { safeParse } from "@/utils/helper";
 
-type Reviewish = { totalCount?: number; edges?: { node?: { rating?: number | string } }[] };
+type Reviewish = { totalCount?: number; edges?: { node?: { rating?: number | string; status?: string } }[] };
 type CardSource = {
   type?: string;
   price?: unknown;
@@ -9,7 +9,7 @@ type CardSource = {
   featured?: string | boolean | null;
   new?: string | boolean | null;
   superAttributeOptions?: string;
-  approvedReviews?: Reviewish;
+  reviews?: Reviewish;
 };
 
 export type CardExtras = {
@@ -40,9 +40,10 @@ export function cardPricing(item: CardSource) {
 }
 
 export function cardExtras(item: CardSource): CardExtras {
-  const edges = item?.approvedReviews?.edges ?? [];
+  // reviews es por producto (approvedReviews devuelve las de toda la tienda); se filtran las aprobadas.
+  const edges = (item?.reviews?.edges ?? []).filter((e) => !e?.node?.status || e.node.status === "approved");
   const ratings = edges.map((e) => Number(e?.node?.rating)).filter((n) => n > 0);
-  const reviewCount = item?.approvedReviews?.totalCount ?? ratings.length;
+  const reviewCount = ratings.length;
   const rating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
 
   const attrs = safeParse<Array<{ code?: string; label?: string; options?: { label?: string; swatchValue?: string }[] }>>(

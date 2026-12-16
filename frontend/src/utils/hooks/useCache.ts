@@ -6,6 +6,12 @@ export interface PageCacheConfig {
 }
 
 export const PAGE_CACHE_CONFIG: Record<string, PageCacheConfig> = {
+  // Ajustes editables desde el admin (menú, contacto, tarjeta de producto): se refrescan en ~1 min.
+  settings: {
+    tags: ["theme-settings"],
+    life: "minutes",
+  },
+
   home: {
     tags: ["home-page"],
     life: "hours",

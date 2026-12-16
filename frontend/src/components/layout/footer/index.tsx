@@ -48,7 +48,7 @@ export default async function Footer() {
             .map((edge: ThemeCustomizationTranslationEdge) => edge.node)}
         />
       )}
-      <footer className="dark hidden border-t-4 border-brand bg-brand-dark text-sm text-white/80 lg:block">
+      <footer className="site-footer dark hidden border-t-4 border-brand bg-brand-dark text-sm text-white/80 lg:block">
         <div className="mx-auto flex w-full max-w-screen-2xl flex-col justify-between gap-6 gap-y-6 px-6 py-12 text-sm dark:border-neutral-700 min-[880px]:flex-row min-[880px]:gap-12 min-[880px]:gap-y-20 min-[880px]:px-4">
           <div className="flex flex-col gap-3.5">
             <Link

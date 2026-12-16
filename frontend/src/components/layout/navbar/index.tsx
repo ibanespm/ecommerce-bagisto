@@ -48,7 +48,7 @@ export default function Navbar() {
         </div>
 
         {/* 3) Escritorio: barra de marca con categorías, buscador y carrito */}
-        <div className="hidden bg-gradient-to-r from-[#3a2da6] via-brand to-[#7a5cff] lg:block">
+        <div className="nav-promo-bar hidden bg-gradient-to-r from-[#3a2da6] via-brand to-[#7a5cff] lg:block">
           <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-4 px-6 py-2.5">
             <Suspense fallback={<NavigationSkeleton />}>
               <CategoriesMenu type="desktop" />

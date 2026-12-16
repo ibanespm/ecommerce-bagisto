@@ -326,3 +326,83 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 ::selection { background: #5b44ea; color: #fff; }
 .btn-brand { background: linear-gradient(135deg,#5b44ea,#7a5cff); color:#fff; transition: transform .15s, box-shadow .15s; }
 .btn-brand:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -6px rgba(91,68,234,.55); }
+
+/* ------------------------------------------------------------------
+   Paleta "rosa" (prueba). Se activa con data-palette="rosa" en <html>
+   (src/app/layout.tsx). Para volver a la paleta morada, quitar ese atributo.
+   Colores: #FFC5D3 rosa · #99606E malva · #662C39 vino · #330C15 vino oscuro
+   ------------------------------------------------------------------ */
+html[data-palette="rosa"] {
+  --color-pink: #ffc5d3;
+  --color-brand: #662c39;          /* botones, precios, enlaces */
+  --color-brand-dark: #330c15;     /* barra superior, pie, botón Categorías */
+  --color-brand-cyan: #ffc5d3;     /* acentos sobre fondo oscuro */
+  --color-brand-navy: #330c15;
+  --color-brand-soft: #ffe3ea;     /* fondos suaves: filtros activos, servicios */
+  --color-primary: #662c39;
+  --color-primary-soft: #99606e;
+  --color-primary-strong: #330c15;
+  --color-accent: #662c39;
+  --color-accent-strong: #330c15;
+  --color-info: #99606e;
+  --color-tertiary: #99606e;       /* etiqueta "Más vendido" */
+  --color-sale: #99606e;           /* -% y "Ahorras" */
+  --color-sale-soft: #ffe3ea;
+  --color-novenary: #ffe3ea;
+  --color-denary: #662c39;
+  --color-surface-cool: #fff6f9;
+  --selected-color: #ffe3ea;
+  --selected-bg-bottom-dark: #662c39;
+  --color-blue-50: #fff6f9; --color-blue-100: #ffe3ea; --color-blue-200: #ffd3de; --color-blue-300: #ffc5d3;
+  --color-blue-400: #c98a99; --color-blue-500: #99606e; --color-blue-600: #662c39; --color-blue-700: #561f2c;
+  --color-blue-800: #44172a; --color-blue-900: #3a1220; --color-blue-950: #330c15;
+  /* HeroUI (botón Suscribirse, cajones, etc.) */
+  --heroui-primary: 346.6 39.7% 28.6%;
+  --heroui-primary-foreground: 0 0% 100%;
+}
+html[data-palette="rosa"] ::selection { background: #662c39; color: #fff; }
+html[data-palette="rosa"] .btn-brand { background: linear-gradient(135deg, #662c39, #99606e); }
+html[data-palette="rosa"] .btn-brand:hover { box-shadow: 0 8px 20px -6px rgba(102, 44, 57, .5); }
+html[data-palette="rosa"] .nav-promo-bar {
+  background-image: linear-gradient(90deg, #ffc5d3 0%, #ffdbe4 50%, #ffc5d3 100%);
+}
+html[data-palette="rosa"] .site-footer { border-top-color: #ffc5d3; }
+
+/* ------------------------------------------------------------------
+   Paleta "azul" (azul + celeste). Se activa con data-palette="azul" en <html>.
+   #062A4F azul marino · #0B5CAD azul · #1E88E5 azul medio · #0AC6FB celeste (logo)
+   #BDEBFB celeste claro · #E6F7FE celeste suave
+   ------------------------------------------------------------------ */
+html[data-palette="azul"] {
+  --color-brand: #0b5cad;          /* botones, precios, enlaces */
+  --color-brand-dark: #062a4f;     /* barra superior, pie, botón Categorías */
+  --color-brand-cyan: #0ac6fb;     /* acentos sobre fondo oscuro */
+  --color-brand-navy: #062a4f;
+  --color-brand-soft: #e6f7fe;     /* fondos suaves */
+  --color-primary: #0b5cad;
+  --color-primary-soft: #6fc3f0;
+  --color-primary-strong: #062a4f;
+  --color-accent: #0b5cad;
+  --color-accent-strong: #062a4f;
+  --color-info: #0ac6fb;
+  --color-tertiary: #1e88e5;       /* "Más vendido" */
+  --color-sale: #1e88e5;           /* -% y "Ahorras" */
+  --color-sale-soft: #e6f7fe;
+  --color-novenary: #e6f7fe;
+  --color-denary: #0b5cad;
+  --color-surface-cool: #f3fbff;
+  --selected-color: #e6f7fe;
+  --selected-bg-bottom-dark: #0b5cad;
+  --color-blue-50: #f3fbff; --color-blue-100: #e6f7fe; --color-blue-200: #bdebfb; --color-blue-300: #8fdcf8;
+  --color-blue-400: #4fc8f5; --color-blue-500: #1e88e5; --color-blue-600: #0b5cad; --color-blue-700: #0a4d91;
+  --color-blue-800: #083d73; --color-blue-900: #06325e; --color-blue-950: #062a4f;
+  --heroui-primary: 210 87.9% 36.1%;
+  --heroui-primary-foreground: 0 0% 100%;
+}
+html[data-palette="azul"] ::selection { background: #0b5cad; color: #fff; }
+html[data-palette="azul"] .btn-brand { background: linear-gradient(135deg, #0b5cad, #1e88e5); }
+html[data-palette="azul"] .btn-brand:hover { box-shadow: 0 8px 20px -6px rgba(11, 92, 173, .5); }
+html[data-palette="azul"] .nav-promo-bar {
+  background-image: linear-gradient(90deg, #0b5cad 0%, #1e88e5 55%, #0ac6fb 100%);
+}
+html[data-palette="azul"] .site-footer { border-top-color: #0ac6fb; }

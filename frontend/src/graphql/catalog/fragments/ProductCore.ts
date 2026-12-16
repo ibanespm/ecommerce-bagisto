@@ -16,11 +16,12 @@ export const PRODUCT_CORE_FRAGMENT = gql`
     new
     regularMinimumPrice
     superAttributeOptions
-    approvedReviews(first: 50) {
+    reviews(first: 50) {
       totalCount
       edges {
         node {
           rating
+          status
         }
       }
     }

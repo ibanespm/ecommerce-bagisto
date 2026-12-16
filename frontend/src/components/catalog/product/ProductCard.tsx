@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { FC } from "react";
 import Grid from "@/components/theme/ui/grid/Grid";
-import ProductCardActions from "@/components/catalog/product/ProductCardActions";
 import { WishlistToggle } from "@/components/catalog/product/WishlistToggle";
 import { CompareToggle } from "@/components/catalog/product/CompareToggle";
 import { NextImage } from "@/components/common/NextImage";
@@ -88,45 +87,57 @@ export const ProductCard = async ({
           <WishlistToggle productId={product.id} />
           <CompareToggle productId={product.id} />
         </div>
-
-
-        <div
-          className="absolute bottom-[10px] lg:bottom-[16px] left-1/2 -translate-x-1/2 z-10 opacity-100 lg:opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        >
-          <ProductCardActions productType={product.type} productId={product.id} productUrlKey={product.urlKey} isSaleable={product?.isSaleable} backUrl={backUrl} />
-        </div>
       </div>
 
-      <div className="px-1 pb-1">
-        <h3 className="mb-2 line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-neutral-800 dark:text-white md:text-base md:min-h-12">
-          {product?.name}
+      <div className="flex flex-1 flex-col px-1 pb-1 text-center">
+        <h3 className="mb-2 line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-neutral-800 dark:text-white">
+          <Link href={backUrl ? `/product/${product.urlKey}?backUrl=${encodeURIComponent(backUrl)}` : `/product/${product.urlKey}`}>{product?.name}</Link>
         </h3>
 
-        {cfg.stars && (extras?.reviewCount ?? 0) > 0 && (
-          <div className="mb-1.5 flex items-center gap-1" aria-label={`Calificación ${extras!.rating.toFixed(1)} de 5`}>
+        <div className="mb-1">
+          {(product?.type === "configurable" || product?.type === "grouped") && !onSale && (
+            <span className="mr-1 text-xs text-neutral-500">{product?.type === "configurable" ? "Desde" : "A partir de"}</span>
+          )}
+          {onSale ? (
+            <span className="inline-flex flex-wrap items-baseline justify-center gap-x-2">
+              <Price amount={specialPrice} className="text-lg font-extrabold text-brand" currencyCode={currency} />
+              {cfg.strike && (
+                <Price
+                  amount={price}
+                  className="text-sm font-medium text-neutral-500"
+                  style={{ textDecoration: "line-through", textDecorationColor: "#8a8787", textDecorationThickness: "2px" }}
+                  currencyCode={currency}
+                />
+              )}
+            </span>
+          ) : (
+            <Price amount={price} className="text-lg font-extrabold text-brand" currencyCode={currency} />
+          )}
+          {cfg.saving && onSale && (
+            <span className="block text-xs font-semibold text-sale">Ahorras {currency === "PEN" ? "S/" : currency} {saving.toFixed(2)}</span>
+          )}
+        </div>
+
+        {cfg.stars && (
+          <div className="mb-2 flex items-center justify-center gap-0.5" aria-label={`Calificación ${(extras?.rating ?? 0).toFixed(1)} de 5`}>
             {[1, 2, 3, 4, 5].map((i) => (
-              <Star key={i} size={14} aria-hidden className={i <= Math.round(extras!.rating) ? "fill-amber-400 text-amber-400" : "text-neutral-300"} />
+              <Star key={i} size={15} aria-hidden className={i <= Math.round(extras?.rating ?? 0) ? "fill-amber-400 text-amber-400" : "fill-neutral-100 text-neutral-300"} />
             ))}
-            <span className="text-xs text-neutral-500">({extras!.reviewCount})</span>
+            {(extras?.reviewCount ?? 0) > 0 && <span className="ml-1 text-xs text-neutral-500">({extras!.reviewCount})</span>}
           </div>
         )}
 
         {cfg.colors && colors.length > 0 && (
-          <div className="mb-1.5 flex items-center gap-1.5">
+          <div className="mb-2 flex items-center justify-center gap-1.5">
             {colors.slice(0, 5).map((c, i) => (
-              <span
-                key={i}
-                title={c.label}
-                className="size-4 rounded-full border border-neutral-300"
-                style={{ background: c.value ?? "#d4d4d8" }}
-              />
+              <span key={i} title={c.label} className="size-4 rounded-full border border-neutral-300" style={{ background: c.value ?? "#d4d4d8" }} />
             ))}
             {colors.length > 5 && <span className="text-xs text-neutral-500">+{colors.length - 5}</span>}
           </div>
         )}
 
         {cfg.models && models.length > 0 && (
-          <div className="mb-1.5 flex flex-wrap gap-1">
+          <div className="mb-2 flex flex-wrap justify-center gap-1">
             {models.slice(0, 3).map((m, i) => (
               <span key={i} className="rounded border border-neutral-200 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:border-neutral-700 dark:text-neutral-300">{m}</span>
             ))}
@@ -134,36 +145,18 @@ export const ProductCard = async ({
           </div>
         )}
 
-        <div className="flex items-end justify-between gap-2">
-          <div className="min-w-0">
-            {(product?.type === "configurable" || product?.type === "grouped") && !onSale && (
-              <span className="block text-xs text-gray-600 dark:text-gray-400">
-                {product?.type === "configurable" ? "Desde" : "A partir de"}
-              </span>
-            )}
-            {onSale ? (
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <Price amount={specialPrice} className="text-base font-extrabold text-brand md:text-lg" currencyCode={currency} />
-                {cfg.strike && (
-                  <Price
-                    amount={price}
-                    className="text-xs font-medium text-neutral-500 md:text-sm"
-                    style={{ textDecoration: "line-through", textDecorationColor: "#8a8787", textDecorationThickness: "2px" }}
-                    currencyCode={currency}
-                  />
-                )}
-              </div>
-            ) : (
-              <Price amount={price} className="text-base font-extrabold text-brand md:text-lg" currencyCode={currency} />
-            )}
-            {cfg.saving && onSale && (
-              <span className="block text-xs font-semibold text-sale">Ahorras {currency} {saving.toFixed(2)}</span>
-            )}
-          </div>
+        <div className="mt-auto flex items-center gap-2 pt-1">
+          <Link
+            href={backUrl ? `/product/${product.urlKey}?backUrl=${encodeURIComponent(backUrl)}` : `/product/${product.urlKey}`}
+            className="btn-brand flex h-10 flex-1 items-center justify-center rounded-md text-sm font-bold"
+          >
+            Ver detalles
+          </Link>
           {cfg.whatsapp && (
             <WhatsAppButton
               variant="icon"
               label="Consultar por WhatsApp"
+              className="!size-10"
               message={`Hola, me interesa: ${product.name} (${currency} ${onSale ? specialPrice : price}). ¿Está disponible?`}
               urlPath={`/product/${product.urlKey}`}
             />

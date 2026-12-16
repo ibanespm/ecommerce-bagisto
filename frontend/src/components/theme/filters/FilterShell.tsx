@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import FilterSidebar, { SidebarCategory } from "./FilterSidebar";
 import ActiveFilterBar from "./ActiveFilterBar";
+import FeaturedProducts from "./FeaturedProducts";
 import SortOrder from "./SortOrder";
 import { SortByFields } from "@/utils/constants";
 import type { FilterAttribute } from "@/components/catalog/type";
@@ -51,8 +52,14 @@ export default function FilterShell({
       </details>
 
       <div className="lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <aside className="sticky top-44 hidden max-h-[calc(100vh-12rem)] overflow-y-auto rounded-lg border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900 lg:block">
-          {sidebar}
+        <aside
+          className="hidden space-y-5 lg:block"
+          style={{ position: "sticky", top: 190, maxHeight: "calc(100vh - 205px)", overflowY: "auto" }}
+        >
+          <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+            {sidebar}
+          </div>
+          <FeaturedProducts />
         </aside>
         <div className="min-w-0">
           <ActiveFilterBar filterAttributes={filterAttributes} />

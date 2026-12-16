@@ -3,203 +3,174 @@
 import { FC, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Shimmer } from "@/components/common/Shimmer";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ImageCarouselProps {
-    options: {
-        images: {
-            image: string;
-            link: string;
-            title?: string;
-        }[];
-    };
+  options: {
+    images: { image: string; link: string; title?: string }[];
+  };
 }
 
+const INTERVAL = 5000;
+const DURATION = 700;
+
+/**
+ * Carrusel de banners (Configuración > Temas > Banner principal).
+ * Las diapositivas se deslizan de derecha a izquierda y el ciclo es continuo:
+ * se clona la primera al final y, al llegar a ella, se salta sin animación al inicio.
+ */
 const ImageCarousel: FC<ImageCarouselProps> = ({ options }) => {
-    const { images } = options;
+  const images = Array.isArray(options?.images) ? options.images : [];
+  const count = images.length;
 
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [isPaused, setIsPaused] = useState(false);
-    const autoplayRef = useRef<NodeJS.Timeout | null>(null);
+  const [index, setIndex] = useState(0); // 0..count (count = clon de la primera)
+  const [animate, setAnimate] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const startX = useRef<number | null>(null);
 
-    const getFullImageUrl = useCallback((imagePath: string): string => {
-        if (!imagePath) return "";
-        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-            return imagePath;
-        }
+  const getFullImageUrl = useCallback((imagePath: string): string => {
+    if (!imagePath) return "";
+    if (/^https?:\/\//.test(imagePath)) return imagePath;
+    const base = process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT;
+    if (!base) return "";
+    return `${base.replace(/\/$/, "")}/${imagePath.replace(/^\//, "")}`;
+  }, []);
 
-        const backendUrl = process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT;
-        if (!backendUrl) return "";
+  const next = useCallback(() => {
+    setAnimate(true);
+    setIndex((i) => Math.min(i + 1, count));
+  }, [count]);
 
-        const cleanPath = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
-        const cleanBase = backendUrl.endsWith('/') ? backendUrl.slice(0, -1) : backendUrl;
+  const prev = useCallback(() => {
+    if (index === 0) {
+      // Salta sin animación al clon final y retrocede desde ahí.
+      setAnimate(false);
+      setIndex(count);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        setAnimate(true);
+        setIndex(count - 1);
+      }));
+    } else {
+      setAnimate(true);
+      setIndex(index - 1);
+    }
+  }, [index, count]);
 
-        return `${cleanBase}/${cleanPath}`;
-    }, []);
+  useEffect(() => {
+    if (paused || count <= 1) return;
+    const t = setInterval(next, INTERVAL);
+    return () => clearInterval(t);
+  }, [paused, count, next]);
 
-    const startAutoplay = useCallback(() => {
-        if (!images || images.length <= 1) return;
+  // Al terminar de mostrar el clon, vuelve al inicio sin animación.
+  useEffect(() => {
+    if (count > 1 && index === count) {
+      const t = setTimeout(() => {
+        setAnimate(false);
+        setIndex(0);
+      }, DURATION);
+      return () => clearTimeout(t);
+    }
+  }, [index, count]);
 
-        autoplayRef.current = setInterval(() => {
-            setCurrentIndex((prev) => (prev + 1) % images.length);
-        }, 5000);
-    }, [images]);
+  if (count === 0) return null;
 
-    const stopAutoplay = useCallback(() => {
-        if (autoplayRef.current) {
-            clearInterval(autoplayRef.current);
-            autoplayRef.current = null;
-        }
-    }, []);
+  const slides = count > 1 ? [...images, images[0]] : images;
+  const active = index % count;
 
-    const handleDotClick = useCallback((index: number) => {
-        setCurrentIndex(index);
-        setIsPaused(true);
-        stopAutoplay();
+  const onUp = (x: number) => {
+    if (startX.current === null) return;
+    const d = startX.current - x;
+    if (d > 50) next();
+    else if (d < -50) prev();
+    startX.current = null;
+  };
 
-        setTimeout(() => {
-            setIsPaused(false);
-        }, 10000);
-    }, [stopAutoplay]);
-
-    useEffect(() => {
-        if (!isPaused && images && images.length > 1) {
-            startAutoplay();
-        }
-        return () => stopAutoplay();
-    }, [isPaused, images, startAutoplay, stopAutoplay]);
-
-    const touchStartX = useRef<number | null>(null);
-    const touchEndX = useRef<number | null>(null);
-    const mouseStartX = useRef<number | null>(null);
-    const mouseEndX = useRef<number | null>(null);
-
-    if (!Array.isArray(images) || images.length === 0) return null;
-
-    const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-        touchStartX.current = e.touches[0].clientX;
-    };
-    const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-        touchEndX.current = e.touches[0].clientX;
-    };
-    const handleTouchEnd = () => {
-        if (touchStartX.current !== null && touchEndX.current !== null) {
-            const distance = touchStartX.current - touchEndX.current;
-            if (distance > 50) {
-                setCurrentIndex((prev) => (prev + 1) % images.length);
-            } else if (distance < -50) {
-                setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
-            }
-        }
-        touchStartX.current = null;
-        touchEndX.current = null;
-    };
-
-    const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-        mouseStartX.current = e.clientX;
-    };
-    const handleMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
-        mouseEndX.current = e.clientX;
-        if (mouseStartX.current !== null && mouseEndX.current !== null) {
-            const distance = mouseStartX.current - mouseEndX.current;
-            if (distance > 50) {
-                setCurrentIndex((prev) => (prev + 1) % images.length);
-            } else if (distance < -50) {
-                setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
-            }
-        }
-        mouseStartX.current = null;
-        mouseEndX.current = null;
-    };
-
-    return (
-        <section className="mt-5 lg:mt-7.5 w-full">
-            <div
-                className="group relative w-full overflow-hidden rounded-xl md:rounded-2xl aspect-[1.97/1]"
-                style={{
-                    position: 'relative',
-                    width: '100%'
-                }}
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                onMouseDown={handleMouseDown}
-                onMouseUp={handleMouseUp}
-            >
-                {images.map((img, index) => {
-                    const imageUrl = getFullImageUrl(img.image);
-                    const isActive = index === currentIndex;
-                    const altText = img.title || `Banner ${index + 1}`;
-
-                    return (
-                        <div
-                            key={img.image ?? index}
-                            className={`absolute inset-0 transition-opacity duration-700 ${isActive ? "opacity-100 z-0" : "opacity-0 z-0"}`}
-                            style={{
-                                position: 'absolute',
-                                top: 0,
-                                left: 0,
-                                width: '100%',
-                                height: '100%'
-                            }}
-                        >
-                            {img.link ? (
-                                <Link
-                                    href={`/search/${img.link}`}
-                                    className="block h-full w-full"
-                                    aria-label={`Ver ${altText}`}
-                                >
-                                    <div className="relative h-full w-full">
-                                        <Shimmer className="h-full w-full" />
-                                        <Image
-                                            src={imageUrl}
-                                            alt={altText}
-                                            fill
-                                            className="object-cover !z-0"
-                                            priority={index === 0}
-                                            sizes="100vw"
-                                        />
-                                    </div>
-                                </Link>
-                            ) : (
-                                <div className="relative h-full w-full">
-                                    <Shimmer className="h-full w-full" />
-                                    <Image
-                                        src={imageUrl}
-                                        alt={altText}
-                                        fill
-                                        className="object-cover !z-0"
-                                        priority={index === 0}
-                                        sizes="100vw"
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    );
-                })}
-
-                {images.length > 1 && (
-                    <div className="absolute bottom-4 left-1/2 z-0 flex -translate-x-1/2 gap-1.5 md:gap-2 rounded-full bg-black/30 px-2 py-1.5 md:px-3 md:py-2 backdrop-blur-sm md:bottom-6">
-                        {images.map((img, index) => (
-                            <button
-                                key={img.image ?? index}
-                                onClick={() => handleDotClick(index)}
-                                className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer scale-75 md:scale-100 ${index === currentIndex
-                                    ? "w-8 bg-white"
-                                    : "w-2.5 bg-white/50 hover:bg-white/80 hover:w-4"
-                                    }`}
-                                type="button"
-                                aria-label={`Ir a la diapositiva ${index + 1}`}
-                                aria-current={index === currentIndex}
-                            />
-                        ))}
-                    </div>
+  return (
+    <section className="w-full">
+      <div
+        className="group relative w-full select-none overflow-hidden rounded-lg" style={{ aspectRatio: "1600 / 560" }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={(e) => (startX.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => onUp(e.changedTouches[0].clientX)}
+        onMouseDown={(e) => (startX.current = e.clientX)}
+        onMouseUp={(e) => onUp(e.clientX)}
+      >
+        <div
+          className="flex h-full"
+          style={{
+            transform: `translateX(-${index * 100}%)`,
+            transition: animate ? `transform ${DURATION}ms ease-in-out` : "none",
+          }}
+        >
+          {slides.map((img, i) => {
+            const alt = img.title || `Banner ${(i % count) + 1}`;
+            const pic = (
+              <div className="relative h-full w-full">
+                <Image
+                  src={getFullImageUrl(img.image)}
+                  alt={alt}
+                  fill
+                  draggable={false}
+                  className="object-cover"
+                  priority={i === 0}
+                  sizes="100vw"
+                />
+              </div>
+            );
+            return (
+              <div key={`${img.image}-${i}`} className="h-full w-full shrink-0" aria-hidden={i === count}>
+                {img.link ? (
+                  <Link href={`/search/${img.link}`} className="block h-full w-full" aria-label={`Ver ${alt}`} draggable={false}>
+                    {pic}
+                  </Link>
+                ) : (
+                  pic
                 )}
+              </div>
+            );
+          })}
+        </div>
+
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Anterior"
+              className="absolute left-3 top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-md bg-white/85 text-brand-dark opacity-0 shadow transition hover:bg-white group-hover:opacity-100 md:flex"
+            >
+              <ChevronLeft size={22} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Siguiente"
+              className="absolute right-3 top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-md bg-white/85 text-brand-dark opacity-0 shadow transition hover:bg-white group-hover:opacity-100 md:flex"
+            >
+              <ChevronRight size={22} aria-hidden />
+            </button>
+            <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/30 px-2.5 py-1.5 backdrop-blur-sm">
+              {images.map((img, i) => (
+                <button
+                  key={`${img.image}-${i}`}
+                  type="button"
+                  onClick={() => {
+                    setAnimate(true);
+                    setIndex(i);
+                  }}
+                  aria-label={`Ir a la diapositiva ${i + 1}`}
+                  aria-current={i === active}
+                  className={`h-2 rounded-full transition-all ${i === active ? "w-7 bg-white" : "w-2 bg-white/55 hover:bg-white/80"}`}
+                />
+              ))}
             </div>
-        </section>
-    );
+          </>
+        )}
+      </div>
+    </section>
+  );
 };
 
 export default ImageCarousel;

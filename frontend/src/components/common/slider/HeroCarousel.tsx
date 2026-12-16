@@ -171,9 +171,9 @@ export default function HeroCarousel({
       <div className="group relative overflow-hidden">
         <div
           key={current}
-          className="group relative h-full max-h-[738px] w-full overflow-hidden rounded-2xl transition-opacity duration-600 ease-in-out"
+          className="group relative h-full w-full overflow-hidden rounded-lg border border-neutral-100 bg-white transition-opacity duration-600 ease-in-out dark:border-neutral-800 dark:bg-neutral-900"
           style={{
-            aspectRatio: "380/316",
+            aspectRatio: "1/1",
           }}
         >
           <div
@@ -198,10 +198,10 @@ export default function HeroCarousel({
             <Image
               fill
               alt={images[current]?.altText as string}
-              className={`h-full w-full object-cover transition duration-300 ease-in-out group-hover:scale-105 ${isLoading ? "opacity-0" : "opacity-100"}
+              className={`h-full w-full object-contain p-3 transition duration-300 ease-in-out group-hover:scale-105 ${isLoading ? "opacity-0" : "opacity-100"}
                 }`}
               priority={true}
-              sizes="(max-width: 1024px) 100vw, (max-width: 1536px) 66vw, 1000px"
+              sizes="(max-width: 1024px) 100vw, 540px"
               src={images[current]?.src as string}
               onLoad={() => setIsLoading(false)}
               onError={() => setIsLoading(false)}
@@ -275,7 +275,7 @@ export default function HeroCarousel({
               return (
                 <li
                   key={image.src}
-                  className="relative aspect-square w-16 md:w-32 flex-shrink-0"
+                  className="relative aspect-square w-16 flex-shrink-0 md:w-20"
                 >
                   <button
                     className="h-full w-full pointer-events-auto cursor-pointer"

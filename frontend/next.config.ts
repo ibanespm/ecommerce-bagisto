@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    // En desarrollo no se envían las cabeceras de caché largas (immutable de 1 año):
+    // el navegador se quedaba con JavaScript viejo y no se veían los cambios.
+    if (process.env.NODE_ENV !== "production") {
+      return configHeader.filter((h) => !h.headers.some((x) => x.key === "Cache-Control"));
+    }
     return configHeader;
   },
   compress: true,
