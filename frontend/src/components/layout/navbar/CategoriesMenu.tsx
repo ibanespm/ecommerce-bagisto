@@ -1,4 +1,4 @@
-import Link from "next/link";
+import CategoriesDropdown from "./CategoriesDropdown";
 import { GET_TREE_CATEGORIES } from "@/graphql";
 import MobileMenu from "./MobileMenu";
 import { cachedGraphQLRequest } from "@/lib/cached-graphql";
@@ -28,30 +28,14 @@ export async function CategoriesMenu({ type }: { type?: "mobile" | "desktop" }) 
 
   const menuData = [
     { id: "all", name: "Todo", slug: "" },
-    ...filteredCategories.slice(0, 3),
+    ...filteredCategories.slice(0, 6),
   ];
+
 
   return (
     <>
       {(type === "mobile" || !type) && <MobileMenu menu={menuData} />}
-      {(type === "desktop" || !type) && (
-        <ul className="hidden gap-4 text-sm md:items-center lg:flex xl:gap-6">
-          {menuData.map(
-            (item: { id: string; name: string; slug: string }) => (
-              <li key={item?.id + item?.name}>
-                <Link
-                  className="text-nowrap relative text-selected-black before:absolute before:bottom-0 before:left-0 before:h-px before:w-0 before:bg-current before:transition-all before:duration-300 before:content-[''] hover:text-black hover:before:w-full dark:text-selected-white dark:hover:text-neutral-300"
-                  href={item.slug ? `/search/${item.slug}` : "/search"}
-                  prefetch={true}
-                  aria-label={`Explorar productos de ${item.name}`}
-                >
-                  {item.name}
-                </Link>
-              </li>
-            )
-          )}
-        </ul>
-      )}
+      {(type === "desktop" || !type) && <CategoriesDropdown items={filteredCategories} />}
     </>
   );
 }

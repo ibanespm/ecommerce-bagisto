@@ -57,13 +57,26 @@ body::-webkit-scrollbar-thumb {
 
 
 @theme {
+  /* Marca Sumaq: morado + celeste; naranja solo para ofertas/CTA */
+  --color-brand: #5b44ea;
+  --color-brand-dark: #160f45;
+  --color-brand-cyan: #0ac6fb;
+  --color-sale: #ff5a36;
+  --color-sale-soft: #fff1ec;
+  --color-brand-soft: #eeebff;
+
+  /* Todos los blue-* de Tailwind pasan a la escala morada de la marca */
+  --color-blue-50: #f3f1ff; --color-blue-100: #eeebff; --color-blue-200: #dcd6ff; --color-blue-300: #bfb5fb;
+  --color-blue-400: #a99cf7; --color-blue-500: #7a5cff; --color-blue-600: #5b44ea; --color-blue-700: #4430c9;
+  --color-blue-800: #3a2da6; --color-blue-900: #2a2077; --color-blue-950: #160f45;
+
   /* Brand / interactive */
-  --color-primary: #2563eb;
-  --color-primary-soft: #79a3ff;
-  --color-primary-strong: #0052cc;
-  --color-accent: #006aff;
-  --color-accent-strong: #0041ff;
-  --color-info: #02b1fd;
+  --color-primary: #5b44ea;
+  --color-primary-soft: #a99cf7;
+  --color-primary-strong: #4430c9;
+  --color-accent: #5b44ea;
+  --color-accent-strong: #4430c9;
+  --color-info: #0ac6fb;
   --color-action: #FFFFFFB2;
 
   /* Status */
@@ -81,14 +94,14 @@ body::-webkit-scrollbar-thumb {
   --color-light-primary: #E9E9E9;
   --color-dark-primary: #404040;
   --color-light-secondary: #333333;
-  --color-tertiary: #F8AF00;
+  --color-tertiary: #ff8a1f;
   --color-quaternary: #e5e7eb;
   --color-quinary: #666666;
   --color-senary: #171717;
   --color-septenary: #f2f2f2;
-  --color-octonary: #5a8eff;
-  --color-novenary: #e3ecff;
-  --color-denary: #314779;
+  --color-octonary: #8b79f2;
+  --color-novenary: #eeebff;
+  --color-denary: #3a2da6;
 
 
   /* Borders */
@@ -98,14 +111,14 @@ body::-webkit-scrollbar-thumb {
   /* #404040 dark-mode border uses the existing `dark-grey` token */
 
   /* Misc brand */
-  --color-brand-navy: #060c3b;
+  --color-brand-navy: #160f45;
   /* Surfaces */
-  --color-surface-cool: #f5f7fa;
+  --color-surface-cool: #f6f5ff;
   --color-surface-muted: #ebebeb;
   --color-surface-dark: #262626;
   --color-surface-darker: #222222;
   --color-surface-darkest: #171717;
-  --color-surface-navy: #1e2939;
+  --color-surface-navy: #1d1655;
   --color-surface-slate: #415161;
 
   /* Overlays (translucent black/white) */
@@ -137,10 +150,10 @@ body::-webkit-scrollbar-thumb {
   --hero-background: #ffffff;
   --hero-foreground: #000;
   --dark-grey: #404040;
-  --selected-color: #e3ecff;
+  --selected-color: #eeebff;
   --selected-color-dark: #555b69;
-  --selected-bottom-dark: #95b6ff;
-  --selected-bg-bottom-dark: #314779;
+  --selected-bottom-dark: #b7acff;
+  --selected-bg-bottom-dark: #3a2da6;
   --input-color: #b3b3b3;
   /* font size  */
   --font-size-xxs: 13px;
@@ -185,6 +198,8 @@ body::-webkit-scrollbar-thumb {
   --color-selected-bg-bottom-dark: var(--selected-bg-bottom-dark);
   --color-input-color: var(--input-color);
 }
+
+html { scroll-behavior: smooth; }
 
 body {
   background: var(--background);
@@ -245,7 +260,7 @@ body {
 
   .prose h1 {
     margin: 12px 0 !important;
-    font-family: Outfit, sans-serif !important;
+    font-family: inherit !important;
     font-size: 24px !important;
     font-weight: 600 !important;
   }
@@ -305,3 +320,9 @@ body {
     scrollbar-width: none;
   }
 }
+
+/* Look tienda: títulos con más peso y selección de marca */
+h1, h2, h3 { letter-spacing: -0.01em; }
+::selection { background: #5b44ea; color: #fff; }
+.btn-brand { background: linear-gradient(135deg,#5b44ea,#7a5cff); color:#fff; transition: transform .15s, box-shadow .15s; }
+.btn-brand:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -6px rgba(91,68,234,.55); }

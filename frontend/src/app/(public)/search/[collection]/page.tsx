@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isArray } from "@/utils/type-guards";
 import Grid from "@components/theme/ui/grid/Grid";
-import FilterList from "@components/theme/filters/FilterList";
+import FilterShell from "@components/theme/filters/FilterShell";
 import SortOrder from "@components/theme/filters/SortOrder";
 import MobileFilter from "@components/theme/filters/MobileFilter";
 import ProductGridItems from "@components/catalog/product/ProductGridItems";
@@ -141,18 +141,19 @@ export default async function CategoryPage({
           />
         </Suspense>
 
-        <div className="my-10 hidden gap-4 md:flex md:items-baseline md:justify-between w-full max-w-screen-2xl mx-auto px-4">
-          <FilterList filterAttributes={filterAttributes} />
-          <SortOrder sortOrders={SortByFields} title="Ordenar por" />
-        </div>
-        <div className="flex items-center justify-between gap-4 py-8 md:hidden w-full max-w-screen-2xl mx-auto px-4">
-          <MobileFilter filterAttributes={filterAttributes} />
-          <SortOrder sortOrders={SortByFields} title="Ordenar por" />
-        </div>
+        <FilterShell
+          title={translation?.name ?? "Productos"}
+          totalCount={totalCount}
+          filterAttributes={filterAttributes}
+          categories={categories
+            .filter((c) => c.id !== "1" && c.translation?.name && c.translation?.slug)
+            .map((c) => ({ id: c.id, name: c.translation.name, slug: c.translation.slug }))}
+          activeSlug={categorySlug}
+        >
 
         {isArray(products) && products.length > 0 ? (
           <Grid
-            className="grid grid-flow-row grid-cols-2 gap-5 lg:gap-11.5 w-full max-w-screen-2xl mx-auto md:grid-cols-3 lg:grid-cols-4 px-4 xss:px-7.5"
+            className="grid grid-flow-row grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-3 2xl:grid-cols-4"
           >
             <ProductGridItems products={products} backUrl={`/search/${categorySlug}`} />
           </Grid>
@@ -174,6 +175,7 @@ export default async function CategoryPage({
             />
           </nav>
         )}
+        </FilterShell>
       </section>
     </>
   );

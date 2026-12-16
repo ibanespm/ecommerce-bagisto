@@ -6,6 +6,7 @@ export const GET_TREE_CATEGORIES = gql`
       id
       position
       logoPath
+      logoUrl
       status
       translation {
         id

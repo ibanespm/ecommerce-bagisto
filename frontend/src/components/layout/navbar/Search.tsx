@@ -91,22 +91,22 @@ export default function Search({
         onChange={(e) => setSearchValue(e.target.value)}
         onKeyDown={handleKeyDown}
         autoComplete="off"
-        className="input w-full rounded-lg border border-neutral-200 bg-white py-2 pl-3 pr-10 text-sm text-black outline-none placeholder:text-selected-black focus:ring-2 focus:ring-neutral-300 dark:border-neutral-800 dark:bg-transparent dark:text-white dark:placeholder:text-neutral-400 md:pl-4"
+        className="input w-full rounded-lg border-2 border-brand-soft bg-surface-cool py-2.5 pl-4 pr-14 text-sm text-black outline-none transition placeholder:text-neutral-500 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/15 dark:border-neutral-700 dark:bg-transparent dark:text-white dark:placeholder:text-neutral-400 md:pl-5"
         name="search"
-        placeholder="Buscar productos..."
+        placeholder="Buscar trípodes, luces, micrófonos..."
         type="text"
       />
 
       <div
         onClick={handleSubmit}
-        className="absolute bottom-0 right-1 top-0 flex w-9 cursor-pointer items-center justify-center "
+        className="absolute bottom-1 right-1 top-1 flex w-10 cursor-pointer items-center justify-center rounded-md bg-brand text-white transition hover:bg-primary-strong"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
           strokeWidth="1.5"
-          className="size-5 stroke-neutral-500 dark:stroke-white md:stroke-black"
+          className="size-5 stroke-white"
         >
           <path
             strokeLinecap="round"

@@ -572,6 +572,16 @@ export function buildProductFilters(params: {
   if (sizeIds.length > 0) filterObject.size = sizeIds.join(",");
   if (brandIds.length > 0) filterObject.brand = brandIds.join(",");
 
+  // Rango de precio (el backend lo espera como price_from / price_to)
+  const toNum = (v: string | string[] | undefined) => {
+    const n = parseFloat(Array.isArray(v) ? v[0] : (v ?? ""));
+    return Number.isFinite(n) && n >= 0 ? String(n) : null;
+  };
+  const pMin = toNum(params?.price_min);
+  const pMax = toNum(params?.price_max);
+  if (pMin) filterObject.price_from = pMin;
+  if (pMax) filterObject.price_to = pMax;
+
   const isFilterApplied = Object.keys(filterObject).length > 0;
   const filterInput = isFilterApplied
     ? JSON.stringify(filterObject)

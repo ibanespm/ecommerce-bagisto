@@ -12,5 +12,17 @@ export const PRODUCT_CORE_FRAGMENT = gql`
     minimumPrice
     specialPrice
     isSaleable
+    featured
+    new
+    regularMinimumPrice
+    superAttributeOptions
+    approvedReviews(first: 50) {
+      totalCount
+      edges {
+        node {
+          rating
+        }
+      }
+    }
   }
 `;

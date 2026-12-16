@@ -3,7 +3,9 @@ import Grid from "@/components/theme/ui/grid/Grid";
 import SearchNoResult from "@/components/theme/search/SearchNoResult";
 import { isArray } from "@/utils/type-guards";
 import { GET_FILTER_PRODUCTS } from "@/graphql";
-import { GET_PRODUCTS, GET_PRODUCTS_PAGINATION } from "@/graphql";
+import { GET_PRODUCTS, GET_PRODUCTS_PAGINATION, GET_TREE_CATEGORIES } from "@/graphql";
+import FilterShell from "@/components/theme/filters/FilterShell";
+import type { CategoryNode, TreeCategoriesResponse } from "@/types/theme/category-tree";
 import { cachedGraphQLRequest, getFilterAttributes } from "@/lib/cached-graphql";
 import {
   generateMetadataForPage,
@@ -162,10 +164,14 @@ export default async function SearchPage({
     })();
   }
 
-  const [data, filterAttributes] = await Promise.all([
+  const [data, filterAttributes, treeData] = await Promise.all([
     dataPromise,
     getFilterAttributes(),
+    cachedGraphQLRequest<TreeCategoriesResponse>("category", GET_TREE_CATEGORIES, { parentId: 1 }),
   ]);
+  const sidebarCategories = (treeData?.treeCategories || [])
+    .filter((c: CategoryNode) => c.id !== "1" && c.translation?.name && c.translation?.slug)
+    .map((c: CategoryNode) => ({ id: c.id, name: c.translation.name, slug: c.translation.slug }));
 
   const products = data?.products?.edges?.map((e) => e.node) || [];
   const pageInfo = data?.products?.pageInfo;
@@ -175,34 +181,18 @@ export default async function SearchPage({
   return (
     <>
       <MobileSearchBar />
-      {hasProducts && (
-        <h2 className="text-2xl sm:text-4xl font-semibold mx-auto mt-7.5 w-full max-w-screen-2xl my-3 mx-auto px-4 xss:px-7.5">
-          Todos los productos destacados
-        </h2>
-      )}
-
-      {hasProducts && (
-        <div className="my-10 hidden gap-4 md:flex md:items-baseline md:justify-between w-full mx-auto max-w-screen-2xl px-4 xss:px-7.5">
-          <FilterList filterAttributes={filterAttributes} />
-          <SortOrder sortOrders={SortByFields} title="Ordenar por" />
-        </div>
-      )}
-      {hasProducts && (
-        <div className="flex items-center justify-between gap-4 py-8 md:hidden mx-auto w-full max-w-screen-2xl px-4 xss:px-7.5">
-          <MobileFilter filterAttributes={filterAttributes} />
-          <SortOrder sortOrders={SortByFields} title="Ordenar por" />
-        </div>
-      )}
-
-      {!hasProducts && (
-        <SearchNoResult searchQuery={searchValue} />
-      )}
-      {isArray(products) ? (
-        <Grid className="grid grid-flow-row grid-cols-2 gap-5 lg:gap-11.5 w-full max-w-screen-2xl mx-auto md:grid-cols-3 lg:grid-cols-4 px-4 xss:px-7.5">
-          <ProductGridItems products={products} />
-        </Grid>
-      ) : null}
-
+      <FilterShell
+        title={searchValue ? `Resultados para "${searchValue}"` : "Todos los productos"}
+        totalCount={totalCount}
+        filterAttributes={filterAttributes}
+        categories={sidebarCategories}
+      >
+        {!hasProducts && <SearchNoResult searchQuery={searchValue} />}
+        {isArray(products) && hasProducts ? (
+          <Grid className="grid grid-flow-row grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+            <ProductGridItems products={products} />
+          </Grid>
+        ) : null}
       {hasProducts && !isFilterApplied && totalCount > itemsPerPage && (
         <nav
           aria-label="Paginación de la colección"
@@ -232,6 +222,7 @@ export default async function SearchPage({
           />
         </nav>
       )}
+      </FilterShell>
     </>
   );
 }

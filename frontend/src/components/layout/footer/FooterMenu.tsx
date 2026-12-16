@@ -23,7 +23,7 @@ const FooterMenuItem = ({ item }: { item: ThemeOptions }) => {
       <Link
         aria-label={`${item?.title}`}
         title={`${item?.title}`}
-        className="block px-0 py-1 md:p-2 text-nowrap text-sm underline-offset-4 text-selected-black dark:text-selected-white hover:text-black hover:underline md:inline-block dark:hover:text-neutral-300"
+        className="block px-0 py-1 text-nowrap text-sm text-white/70 transition hover:translate-x-1 hover:text-brand-cyan md:inline-block md:p-2"
         href={getUrlparams(item.url)}
       >
         {item.title}
@@ -36,7 +36,7 @@ export default function FooterMenu({ menu }: FooterMenuProps) {
   if (!menu || menu.length === 0) return null;
 
   const firstMenu = menu[0]?.node;
-  const firstTranslation = firstMenu?.translations?.edges?.[0]?.node;
+  const firstTranslation = (firstMenu?.translations?.edges?.find((e) => e?.node?.locale === "es") ?? firstMenu?.translations?.edges?.[0])?.node;
   const channels = (typeof firstTranslation?.options === 'string'
     ? safeParse<FooterColumns>(firstTranslation.options)
     : firstTranslation?.options) as FooterColumns | null | undefined;

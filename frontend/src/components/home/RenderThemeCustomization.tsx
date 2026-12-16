@@ -2,6 +2,7 @@ import { FC, Suspense } from "react";
 import { safeParse } from "@utils/helper";
 import { CategoryCarouselOptions, ImageCarouselOptions, ProductCarouselOptions, ThemeCustomizationResponse } from "@/types/theme/theme-customization";
 import ImageCarousel from "./ImageCarousel";
+import StaticContent from "./StaticContent";
 import ProductCarousel from "./ProductCarousel";
 import CategoryCarousel from "./CategoryCarousel";
 import { MobileSearchBar } from "@components/layout/navbar/MobileSearch";
@@ -26,16 +27,19 @@ const RenderThemeCustomization: FC<RenderThemeCustomizationProps> = ({ themeCust
 
     let productCarouselIndex = 0;
 
-    const sortedEdges = [...themeCustomizations.edges].sort((a, b) =>
+    const sortedEdges = [...themeCustomizations.edges]
+        // El admin puede desactivar bloques: no se muestran en la tienda
+        .filter(({ node }) => String(node.status) !== "0" && String(node.status) !== "false")
+        .sort((a, b) =>
         (a.node.sortOrder || 0) - (b.node.sortOrder || 0)
     );
 
     return (
         <>
             <MobileSearchBar />
-            <section className="w-full max-w-screen-2xl mx-auto pb-4 px-4 xss:px-7.5">
+            <section className="w-full max-w-screen-2xl mx-auto pb-4 px-4 xss:px-6">
                 {sortedEdges.map(({ node }) => {
-                    const translation = node.translations.edges.find(e => e.node.locale === 'en') || node.translations.edges[0];
+                    const translation = node.translations.edges.find(e => e.node.locale === 'es') || node.translations.edges.find(e => e.node.locale === 'en') || node.translations.edges[0];
                     if (!translation) return null;
 
                     const options =
@@ -47,6 +51,8 @@ const RenderThemeCustomization: FC<RenderThemeCustomizationProps> = ({ themeCust
                     }
 
                     switch (node.type) {
+                        case "static_content":
+                            return <StaticContent key={node.id} options={options as unknown as { html: string; css: string }} />;
                         case "image_carousel":
                             return <ImageCarousel key={node.id} options={options as ImageCarouselComponentOptions} />;
                         case "product_carousel": {

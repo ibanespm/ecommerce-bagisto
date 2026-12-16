@@ -9,6 +9,8 @@ services:
       - vendor:/var/www/html/vendor
       - storage-cache:/var/www/html/storage/framework
       - bootstrap-cache:/var/www/html/bootstrap/cache
+      - ./docker/php/dev.ini:/usr/local/etc/php/conf.d/zz-dev.ini:ro
+      - ./docker/php/www-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro
     depends_on: [db, redis]
 
   web:

@@ -13,6 +13,7 @@ import { safeParse } from "@utils/helper";
 import { ProductSwatchReview, BookingProduct, BookingSelectionData, SuperAttributeOption, GroupedProductNode, BundleOptionNode } from "@/types/category/type";
 import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
+import WhatsAppButton from "@/components/common/WhatsAppButton";
 
 const GroupedProductSelector = dynamic(
   () =>
@@ -76,7 +77,7 @@ function SubmitButton({
   submitted?: boolean;
 }) {
   const buttonClasses = clsx(
-    "relative flex w-full cursor-pointer h-[55px] items-center justify-center gap-4 rounded-full bg-primary px-6 sm:px-20 tracking-wide text-white transition-opacity hover:opacity-90 font-outfit text-base",
+    "relative flex w-full cursor-pointer h-[55px] items-center justify-center gap-4 rounded-md bg-primary px-6 sm:px-20 tracking-wide text-white transition-opacity hover:opacity-90 font-outfit text-base",
   );
   const disabledClasses = "cursor-wait opacity-60";
 
@@ -145,6 +146,8 @@ export function AddToCart({
   userInteracted,
   bookingProduct,
   selectedOptions,
+  whatsappMessage,
+  whatsappPath,
 }: {
   productSwatchReview: ProductSwatchReview | null;
   productId: string;
@@ -152,6 +155,8 @@ export function AddToCart({
   userInteracted: boolean;
   bookingProduct?: BookingProduct;
   selectedOptions?: Record<string, string>;
+  whatsappMessage?: string;
+  whatsappPath?: string;
 }) {
   const isSaleable = productSwatchReview?.isSaleable || (bookingProduct ? "1" : "");
   const { onAddToCart, isCartLoading } = useAddProduct();
@@ -437,7 +442,7 @@ export function AddToCart({
         {type !== "grouped" && bookingSubType !== 'event' && (
           <div className="flex items-center shrink-0">
             <div
-              className="flex items-center justify-between rounded-full border-2 border-primary dark:border-primary-soft bg-gray-50/50 dark:bg-zinc-900/50"
+              className="flex items-center justify-between rounded-md border-2 border-primary dark:border-primary-soft bg-gray-50/50 dark:bg-zinc-900/50"
               style={{
                 width: '145px',
                 height: '55px',
@@ -498,6 +503,9 @@ export function AddToCart({
             />
           </div>
         </div>
+        {whatsappMessage && type !== "grouped" && (
+          <WhatsAppButton variant="side" label="Pedir por WhatsApp" message={whatsappMessage} urlPath={whatsappPath} />
+        )}
       </form>
     </>
   );

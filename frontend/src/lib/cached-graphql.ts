@@ -138,7 +138,8 @@ export async function getFilterAttributes(): Promise<FilterAttribute[]> {
     brand: FilterAttributeData | null;
   }>("static", GET_FILTER_ATTRIBUTES, { locale: "en" });
 
-  const attributes = [filterData?.color, filterData?.size, filterData?.brand];
+  // Solo la marca: color y talla eran de la ropa demo y no se usan en este catálogo
+  const attributes = [filterData?.brand];
 
   return attributes
     .filter((attr): attr is FilterAttributeData => Boolean(attr))
@@ -152,3 +153,5 @@ export async function getFilterAttributes(): Promise<FilterAttribute[]> {
       })),
     }));
 }
+// cache-bust 1797395533
+// cache-bust 1797397569

@@ -1,6 +1,6 @@
 import { CURRENCY_CODE } from "@/utils/constants";
 import { baseUrl, getImageUrl, NOT_IMAGE } from "@/utils/constants";
-import { resolveCardPrice } from "@/utils/helper";
+import { cardExtras, cardPricing } from "@/utils/product-card";
 import { ProductCard } from "./ProductCard";
 import { ProductNode } from "../type";
 
@@ -13,17 +13,16 @@ export default function ProductGridItems({
 }) {
   return products.map((product, index) => {
     const imageUrl = getImageUrl(product?.baseImageUrl, baseUrl, NOT_IMAGE);
-    const price = resolveCardPrice(product);
+    const pricing = cardPricing(product);
     const currency = product?.priceHtml?.currencyCode ?? CURRENCY_CODE;
     return (
       <ProductCard
         key={product?.id ?? index}
         currency={currency}
         imageUrl={imageUrl || ""}
-        price={String(price)}
-        specialPrice={
-          product?.minimumPrice ? String(product.minimumPrice) : undefined
-        }
+        price={pricing.price}
+        specialPrice={pricing.specialPrice}
+        extras={cardExtras(product)}
         product={{
           urlKey: product.urlKey || product.sku,
           name: product?.name || product.sku,

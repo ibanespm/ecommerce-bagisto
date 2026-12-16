@@ -1,12 +1,11 @@
-import { CURRENCY_CODE } from "@/utils/constants";
 import { FC } from "react";
 import Link from "next/link";
-import clsx from "clsx";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import { cachedGraphQLRequest } from "@/lib/cached-graphql";
-import { GridTileImage } from "../theme/ui/grid/Tile";
-import { NOT_IMAGE } from "@/utils/constants";
-import { GET_HOME_CATEGORIES } from "@/graphql";
-import { CategoriesResponse, CategoryEdge } from "@/types/category/type";
+import { GET_TREE_CATEGORIES } from "@/graphql";
+import { CategoryNode, TreeCategoriesResponse } from "@/types/theme/category-tree";
+import { getCategoryIcon } from "@components/common/icons/categoryIcons";
 
 interface CategoryCarouselProps {
   options: {
@@ -14,151 +13,92 @@ interface CategoryCarouselProps {
   };
 }
 
-interface MobileCategoryItemProps {
-  category: CategoryEdge["node"];
-  size: "full" | "half";
-  priority?: boolean;
-}
+type Cat = { id: string; name: string; slug: string; image: string | null };
 
-const MobileCategoryItem: FC<MobileCategoryItemProps> = ({
-  category,
-  size,
-  priority,
-}) => {
-  return (
-    <div
-      className={
-        size === 'full' ? 'col-span-1 xxs:col-span-2 order-2' : 'col-span-1'
-      }
-    >
-      <Link
-        aria-label={`Comprar en la categoría ${category.translation.name}`}
-        className={clsx(
-          "relative block h-full w-full aspect-[380/280]",
-          size === "half" && "xxs:aspect-[182/280]"
-        )}
-        href={`/search/${category.translation.slug}`}
-      >
-        <GridTileImage
-          fill
-          alt={`${category.translation.name} - imagen de la categoría`}
-          className="relative h-full w-full object-cover transition duration-300 ease-in-out group-hover:scale-105"
-          label={{
-            position: "center",
-            title: category.translation.name || "",
-            page: "category",
-            amount: "0",
-            currencyCode: CURRENCY_CODE,
-          }}
-          priority={priority}
-          sizes={
-            size === "full"
-              ? "100vw"
-              : "(min-width: 480px) 50vw, 100vw"
-          }
-          src={category.logoUrl || NOT_IMAGE}
-        />
-      </Link>
-    </div>
-  );
-};
-
-interface CategoryCarouselProps {
-  options: {
-    filters: Record<string, string | number | boolean | undefined>;
-  };
-}
-
-const CategoryCarousel: FC<CategoryCarouselProps> = async ({
-  options: _options,
-}) => {
-  let topCategories: CategoriesResponse["categories"]["edges"][number]["node"][] = [];
+/**
+ * Tarjetas de categoría con foto. La imagen se sube en el admin:
+ * Catálogo > Categorías > (editar) > Logo.
+ */
+const CategoryCarousel: FC<CategoryCarouselProps> = async () => {
+  let categories: Cat[] = [];
 
   try {
-    const data = await cachedGraphQLRequest<CategoriesResponse>(
-      "home",
-      GET_HOME_CATEGORIES,
-      {}
+    const data = await cachedGraphQLRequest<TreeCategoriesResponse>(
+      "category",
+      GET_TREE_CATEGORIES,
+      { parentId: 1 },
     );
-    const categories =
-      data?.categories?.edges?.map((edge) => edge.node) || [];
-
-    topCategories = categories
-      .filter((category) => category.status === "1")
-      .sort((a, b) => (a.position || 0) - (b.position || 0)).slice(0,3);
-      
+    categories = (data?.treeCategories || [])
+      .filter((c: CategoryNode) => c.id !== "1")
+      .map((c: CategoryNode) => ({
+        id: c.id,
+        name: c.translation?.name || "",
+        slug: c.translation?.slug || "",
+        image: c.logoUrl || null,
+      }))
+      .filter((c) => c.name && c.slug)
+      .slice(0, 6);
   } catch (error) {
     console.error("Error fetching categories:", error);
     return null;
-  } 
+  }
 
-  if (!topCategories.length) return null;
+  if (!categories.length) return null;
 
   return (
-    <section className="pt-6 sm:pt-12 lg:pt-20">
-        <div className="md:max-w-4.5xl mx-auto mb-5 sm:mb-10 w-auto text-center md:px-36">
-          <h2 className="mb-2 text-xl md:text-4xl  font-semibold">
+    <section className="pt-8 sm:pt-12 lg:pt-14">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <p className="mb-1 text-xs font-bold uppercase tracking-widest text-brand">Explora</p>
+          <h2 className="text-2xl font-extrabold text-brand-dark dark:text-white md:text-3xl">
             Compra por categoría
           </h2>
-          <p className="text-sm md:text-lg font-normal text-selected-black dark:text-selected-white">
-            ¡Descubre las últimas tendencias! Productos recién llegados: compra nuevos estilos, tecnología y básicos antes de que se agoten.
-          </p>
         </div>
-        <div className="w-full overflow-x-auto overflow-y-hidden">
-          <div className="grid gap-4 grid-cols-1 xxs:grid-cols-2 lg:max-h-[calc(100vh-200px)] sm:hidden">
-            {topCategories.length > 0 && (
-              <MobileCategoryItem
-                category={topCategories[0]}
-                size="half"
-                priority={true}
-              />
-            )}
-            {topCategories.length > 1 && (
-              <MobileCategoryItem
-                category={topCategories[1]}
-                size="full"
-                priority={true}
-              />
-            )}
-            {topCategories.length > 2 && (
-              <MobileCategoryItem
-                category={topCategories[2]}
-                size="half"
-              />
-            )}
-          </div>
+        <Link href="/search" className="hidden items-center gap-1 text-sm font-semibold text-brand hover:underline sm:inline-flex">
+          Ver todo <ArrowRight size={16} aria-hidden />
+        </Link>
+      </div>
 
-          <ul className="m-0 hidden grid-cols-1 gap-5 lg:gap-7 p-0 xxs:grid-cols-2 sm:grid sm:grid-cols-3">
-            {topCategories.map((category) => (
-              <li
-                key={category.id}
-                className="relative aspect-498/665 h-full w-full max-w-[498px] flex-none overflow-hidden rounded-[18px]"
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
+        {categories.map((category) => {
+          const Icon = getCategoryIcon(category.slug);
+          return (
+            <li key={category.id}>
+              <Link
+                href={`/search/${category.slug}`}
+                aria-label={`Comprar en la categoría ${category.name}`}
+                className="group relative block aspect-[4/5] overflow-hidden rounded-lg bg-surface-cool shadow-sm ring-1 ring-neutral-200 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-brand/40 dark:ring-neutral-700"
               >
-                <Link
-                  className="relative h-full w-full"
-                  href={`/search/${category.translation.slug}`}
-                  aria-label={`Comprar en la categoría ${category.translation.name}`}
-                >
-                  <GridTileImage
+                {category.image ? (
+                  <Image
+                    src={category.image}
+                    alt={category.name}
                     fill
-                    alt={`${category.translation.name} - imagen de la categoría`}
-                    className={
-                      "relative rounded-[18px] overflow-hidden object-cover transition duration-300 ease-in-out group-hover:scale-105"
-                    }
-                    label={{
-                      title: category.translation.name || "",
-                      page: "category",
-                      amount: "0",
-                      currencyCode: CURRENCY_CODE,
-                    }}
-                    src={category.logoUrl || NOT_IMAGE}
+                    sizes="(min-width:1024px) 16vw, (min-width:768px) 33vw, 50vw"
+                    className="object-cover transition duration-500 group-hover:scale-110"
                   />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center bg-brand-soft text-brand">
+                    <Icon size={48} aria-hidden />
+                  </span>
+                )}
+                {/* degradado para que el texto siempre se lea */}
+                <span className="absolute inset-0 bg-gradient-to-t from-brand-dark/90 via-brand-dark/10 to-transparent" />
+                <span className="absolute left-3 top-3 flex size-9 items-center justify-center rounded-md bg-white/90 text-brand shadow">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <span className="absolute inset-x-0 bottom-0 p-3.5 text-white">
+                  <span className="block text-base font-extrabold leading-tight">{category.name}</span>
+                  <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-cyan transition-all group-hover:gap-2">
+                    Ver productos <ArrowRight size={12} aria-hidden />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 };
 

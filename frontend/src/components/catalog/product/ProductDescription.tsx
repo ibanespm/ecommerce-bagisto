@@ -313,8 +313,9 @@ export function ProductDescription({
         userInteracted={userInteracted}
         bookingProduct={bookingProductNode as unknown as BookingProduct}
         selectedOptions={selectedOptions}
+        whatsappMessage={`Hola, quiero pedir: ${product?.name ?? "este producto"}. ¿Me confirman disponibilidad y precio?`}
+        whatsappPath={product?.urlKey ? `/product/${product.urlKey}` : undefined}
       />
-
 
       <ProductMoreDetails
         additionalData={additionalData}

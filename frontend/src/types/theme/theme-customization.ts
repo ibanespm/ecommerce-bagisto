@@ -32,6 +32,7 @@ export interface ThemeCustomizationResponse {
 
 
 export interface ThemeOptions {
+  sort_order?: number | string;
   title: string;
   url: string;
 }
@@ -83,6 +84,8 @@ export interface FooterMenuProps {
 }
 
 export interface ThemeCustomizationResult {
+  header_menu?: ThemeCustomizationFooterNode | null;
+  card_settings?: ThemeCustomizationFooterNode | null;
   footer_links: GetFooterResponse | null;
   services_content: GetFooterResponse | null;
 }

@@ -1,7 +1,6 @@
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { ImageResponse } from "next/og";
-import LogoIcon from "./icons/logo";
 
 
 export type Props = {
@@ -23,9 +22,6 @@ export default async function OpenGraphImage(
   return new ImageResponse(
     (
       <div tw="flex h-full w-full flex-col items-center justify-center bg-black">
-        <div tw="flex h-[160px] w-[160px] flex-none items-center justify-center rounded-3xl border border-neutral-700">
-          <LogoIcon fill="white" height="58" width="64" />
-        </div>
         <p tw="mt-12 text-6xl font-bold text-white">{title}</p>
       </div>
     ),

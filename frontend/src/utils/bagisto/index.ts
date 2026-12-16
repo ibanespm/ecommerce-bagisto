@@ -463,9 +463,31 @@ export async function getThemeCustomization(): Promise<ThemeCustomizationResult>
       }),
     ]);
 
+    // El bloque "Menú principal y contacto" (Configuración > Temas) también es de
+    // tipo footer_links: se separa del pie de página y se entrega como header_menu.
+    const isMenuNode = (e: { node?: { name?: string } }) =>
+      /^men[uú]/i.test(e?.node?.name ?? "");
+    // "Tarjeta de producto": opciones de qué muestra la tarjeta (también tipo footer_links).
+    const isCardNode = (e: { node?: { name?: string } }) =>
+      /^tarjeta/i.test(e?.node?.name ?? "");
+    const allEdges = footerRes?.themeCustomizations?.edges ?? [];
+    const headerMenu = allEdges.filter(isMenuNode);
+    const cardSettings = allEdges.filter(isCardNode);
+    const footerOnly = footerRes
+      ? {
+          ...footerRes,
+          themeCustomizations: {
+            ...footerRes.themeCustomizations,
+            edges: allEdges.filter((e) => !isMenuNode(e) && !isCardNode(e)),
+          },
+        }
+      : footerRes;
+
     return {
-      footer_links: footerRes,
+      footer_links: footerOnly,
       services_content: servicesRes,
+      header_menu: headerMenu[0]?.node ?? null,
+      card_settings: cardSettings[0]?.node ?? null,
     };
   } catch (err) {
     console.error("ThemeCustomization Error:", err);

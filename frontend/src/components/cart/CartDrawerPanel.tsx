@@ -25,6 +25,7 @@ import { createUrl, getCartItemImageUrl, isCheckout, safeParse } from "@utils/he
 import MobileNavHeader from "../layout/navbar/MobileNavHeader";
 import { HideMainNavOnMobile } from "@/components/common/HideMainNavOnMobile";
 import type { CartItemEdge, CartSummaryView } from "@/types/cart/type";
+import WhatsAppButton from "@/components/common/WhatsAppButton";
 
 function EmptyCart() {
   return (
@@ -95,7 +96,7 @@ function CartLineItem({
           />
           <div className="flex items-center gap-x-2">
             <DeleteItemButton item={item} />
-            <div className="ml-auto flex h-9 flex-row items-center rounded-full border border-neutral-200 dark:border-neutral-700">
+            <div className="ml-auto flex h-9 flex-row items-center rounded-md border border-neutral-200 dark:border-neutral-700">
               <EditItemQuantityButton
                 item={item}
                 type="minus"
@@ -148,6 +149,18 @@ function CartSummary({
           currencyCode={CURRENCY_CODE}
         />
       </div>
+
+      <WhatsAppButton
+        className="mb-2"
+        label="Enviar pedido por WhatsApp"
+        message={
+          `Hola, quiero hacer este pedido:\n` +
+          (cart?.items?.edges ?? [])
+            .map((e) => `• ${e?.node?.quantity} x ${e?.node?.name} — ${CURRENCY_CODE} ${Number(e?.node?.price ?? 0).toFixed(2)}`)
+            .join("\n") +
+          `\nTotal: ${CURRENCY_CODE} ${Number(cart?.grandTotal ?? 0).toFixed(2)}`
+        }
+      />
 
       <form action={redirectToCheckout}>
         <CheckoutButton
@@ -228,7 +241,7 @@ function CheckoutButton({
       />
       <button
         className={clsx(
-          "block w-full rounded-full bg-primary p-3 text-center text-sm font-medium text-white opacity-90 hover:opacity-100",
+          "block w-full rounded-md bg-primary p-3 text-center text-sm font-medium text-white opacity-90 hover:opacity-100",
           pending ? "cursor-wait" : "cursor-pointer",
         )}
         disabled={pending}

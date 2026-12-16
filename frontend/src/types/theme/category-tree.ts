@@ -6,6 +6,7 @@ export interface CategoryNode {
   id: string;
   position: number;
   logoPath?: string | null;
+  logoUrl?: string | null;
   status: string;
   translation: CategoryTranslationNode;
   children?: CategoryNode[];

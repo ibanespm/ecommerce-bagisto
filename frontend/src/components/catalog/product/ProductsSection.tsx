@@ -3,6 +3,7 @@ import { CURRENCY_CODE } from "@/utils/constants";
 import { NOT_IMAGE } from "@/utils/constants";
 import Grid from "../../theme/ui/grid/Grid";
 import { baseUrl, getImageUrl } from "@/utils/constants";
+import { cardExtras, cardPricing } from "@/utils/product-card";
 import { resolveCardPrice } from "@/utils/helper";
 import { ProductCard } from "./ProductCard";
 import { ProductsSectionProps } from "../type";
@@ -21,19 +22,20 @@ export function ProductsSection({ title, description, products }: ProductsSectio
       <Grid className="grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {products.map((item, index) => {
           const imageUrl = getImageUrl(item?.baseImageUrl, baseUrl, NOT_IMAGE);
-          const ProductPrice = resolveCardPrice(item);
+          
           return (
             <ProductCard
               key={item.id ?? index}
               currency={CURRENCY_CODE}
               imageUrl={imageUrl || ""}
-              price={String(ProductPrice)}
+              price={cardPricing(item).price}
+              extras={cardExtras(item)}
               product={{
                 urlKey: item.urlKey || item.sku,
                 name: item?.name || item.sku,
                 id: item.id,
                 type: item.type,
-              }} specialPrice={""} />
+              }} specialPrice={cardPricing(item).specialPrice} />
           );
         })}
       </Grid>
