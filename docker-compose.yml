@@ -13,6 +13,20 @@ services:
       - ./docker/php/www-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro
     depends_on: [db, redis]
 
+  # Cola (QUEUE_CONNECTION=redis): sin esto los correos e importaciones quedan pendientes.
+  # Tras editar PHP: docker compose restart app queue
+  queue:
+    build: ./docker/php
+    working_dir: /var/www/html
+    command: php artisan queue:work --queue=default,api-logs --sleep=3 --tries=3
+    volumes:
+      - ./backend:/var/www/html
+      - vendor:/var/www/html/vendor
+      - storage-cache:/var/www/html/storage/framework
+      - bootstrap-cache:/var/www/html/bootstrap/cache
+      - ./docker/php/dev.ini:/usr/local/etc/php/conf.d/zz-dev.ini:ro
+    depends_on: [app]
+
   web:
     image: nginx:1.27-alpine
     ports:

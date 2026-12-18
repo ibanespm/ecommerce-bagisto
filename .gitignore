@@ -9,5 +9,6 @@ frontend-dev.log
 *.docx
 *.log
 
-# Respaldos de datos para subir al servidor (contienen la base de datos)
+# Respaldos (contienen la base de datos y datos personales: Ley 29733)
 deploy/respaldo/
+respaldos/

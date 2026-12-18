@@ -4,7 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This directory contains no code yet (not a git repo, no build/lint/test tooling). The only file is `Contrato de desarrollo – Ecommerce Bagisto.docx`, a Spanish-language (Peru) service contract for building an online store on **Bagisto** (open-source Laravel ecommerce platform). Update this file with real commands and architecture once the Bagisto project is scaffolded here.
+Monorepo for "Sumaq Import": **Bagisto 2.4** (Laravel 12) in `backend/` used headless (admin + GraphQL API), and a **Next.js 16** storefront in `frontend/`. Everything runs in Docker. The client contract (`*.docx`, gitignored) defines scope.
+
+Read before working:
+- `README.md` — dev setup and the "what command after which change" table (dev and prod).
+- `docs/ARQUITECTURA.md` — architecture, request flow, security, performance, known gaps.
+- `deploy/DESPLIEGUE.md` — Ubuntu production deployment.
+- `backend/CLAUDE.md` (Bagisto internals) and `frontend/AGENTS.md` (Next 16 has breaking changes: read `node_modules/next/dist/docs/` before writing Next code).
+
+Key facts:
+- Dev: `docker compose start` (backend http://localhost:8000/admin) + `cd frontend && npm run dev` (http://localhost:3000). PHP opcache does not revalidate: after PHP edits run `docker compose restart app queue`.
+- Frontend checks: `npm run lint`, `npm run typecheck`, `npm run build` in `frontend/`.
+- Prod: `docker-compose.prod.yml`, driven only by `deploy/sumaq.sh` (instalar, desplegar, actualizar, respaldo, importar, estado, logs, artisan, exportar). Do not add more deploy scripts; add subcommands.
+- Bagisto's Blade storefront (`Webkul/Shop`) is not exposed (internal nginx redirects it to Next) but must NOT be removed: customer emails and some admin views depend on it.
+- Storefront key is server-only (`BAGISTO_STOREFRONT_KEY`); never expose it via `NEXT_PUBLIC_*`. Browser calls go through the allowlisted proxy `frontend/src/app/api/graphql/route.ts`.
+- The bundled `Webkul/PayU` package is PayU **India**; PayU Perú (Latam) is still pending.
 
 ## Project scope (from the contract)
 

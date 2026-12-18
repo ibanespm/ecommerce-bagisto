@@ -94,16 +94,17 @@ return [
     'graphql' => [
         'enabled' => true,
         'nesting_separator' => '__',
-        'introspection' => ['enabled' => true],
+        // Producción: false en deploy/backend.env.production (la tienda Next no los necesita).
+        'introspection' => ['enabled' => env('API_GRAPHQL_INTROSPECTION', true)],
         'max_query_complexity' => 400,
         'max_query_depth' => 20,
         'graphiql' => [
-            'enabled' => true,
+            'enabled' => env('API_GRAPHQL_PLAYGROUND', true),
             'default_query' => null,
             'default_variables' => null,
         ],
         'graphql_playground' => [
-            'enabled' => true,
+            'enabled' => env('API_GRAPHQL_PLAYGROUND', true),
             'default_query' => null,
             'default_variables' => null,
         ],
@@ -129,7 +130,7 @@ return [
     ],
 
     'swagger_ui' => [
-        'enabled' => true,
+        'enabled' => env('API_SWAGGER_UI', true),
         'http_auth' => [
             'bearerAuth' => [
                 'scheme' => 'bearer',

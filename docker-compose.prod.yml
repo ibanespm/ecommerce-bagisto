@@ -1,51 +1,62 @@
 # Entorno de PRODUCCIÓN (servidor Ubuntu). Guía: deploy/DESPLIEGUE.md
-#
-#   docker compose -f docker-compose.prod.yml up -d --build
+# No se usa a mano: deploy/sumaq.sh lo invoca (desplegar, respaldo, logs...).
 #
 # Los puertos se publican sólo en 127.0.0.1: el Nginx del servidor (con SSL)
 # es el único punto de entrada desde internet.
 #   - Tienda Next.js       -> 127.0.0.1:3000  (https://TIENDA_DOMINIO)
 #   - Admin + API Bagisto  -> 127.0.0.1:8080  (https://ADMIN_DOMINIO)
+#
+# Redes:
+#   - datos  (internal: sin salida a internet): db, redis y los contenedores PHP.
+#   - default: PHP y nginx (PHP necesita internet para PayU, SMTP, etc.).
+#   - tienda: sólo el frontend. No ve la base de datos ni Redis.
 name: sumaq
 
+# Bloques comunes
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }   # evita que los logs llenen el disco
+
+x-php: &php
+  build: ./docker/php
+  restart: unless-stopped
+  working_dir: /var/www/html
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+  networks: [default, datos]
+  volumes:
+    - ./backend:/var/www/html
+    - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
+    - ./docker/php/www-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro
+
 services:
+  # PHP-FPM: el proceso maestro arranca como root y los workers corren como www-data.
   app:
-    build: ./docker/php
-    restart: unless-stopped
-    working_dir: /var/www/html
-    volumes:
-      - ./backend:/var/www/html
-      - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
-      - ./docker/php/www-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro
+    <<: *php
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_started }
 
-  # Procesa la cola (correos, reindexado, importaciones). QUEUE_CONNECTION=redis
+  # Cola (correos, reindexado, importaciones, logs de la API). QUEUE_CONNECTION=redis
+  # Corre como www-data para que los archivos que cree en storage/ no queden de root.
   queue:
-    build: ./docker/php
-    restart: unless-stopped
-    working_dir: /var/www/html
-    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
-    volumes:
-      - ./backend:/var/www/html
-      - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
+    <<: *php
+    user: www-data
+    command: php artisan queue:work --queue=default,api-logs --sleep=3 --tries=3 --max-time=3600
     depends_on: [app]
 
   # Tareas programadas de Bagisto (índices de precios, reportes, etc.)
   scheduler:
-    build: ./docker/php
-    restart: unless-stopped
-    working_dir: /var/www/html
+    <<: *php
+    user: www-data
     command: php artisan schedule:work
-    volumes:
-      - ./backend:/var/www/html
-      - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
     depends_on: [app]
 
   web:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
     ports:
       - "127.0.0.1:8080:80"
     volumes:
@@ -59,22 +70,37 @@ services:
   db:
     image: mysql:8.0
     restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks: [datos]
     environment:
       MYSQL_DATABASE: ${DB_DATABASE}
       MYSQL_USER: ${DB_USERNAME}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      # Servidor de 4 GB: ~512 MB de caché para InnoDB (por defecto son 128 MB)
+      - --innodb-buffer-pool-size=${DB_BUFFER_POOL:-512M}
     volumes:
       - db-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      # MYSQL_PWD evita que la contraseña aparezca en la lista de procesos
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h localhost -uroot --silent"]
       interval: 10s
       retries: 10
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks: [datos]
+    # appendonly: los trabajos en cola sobreviven a un reinicio.
+    # noeviction: nunca descartar trabajos de la cola por falta de memoria.
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
     volumes:
       - redis-data:/data
 
@@ -82,21 +108,35 @@ services:
     build:
       context: ./frontend
       args:
-        # Se incrustan en el JavaScript al compilar: si cambian, hay que reconstruir.
+        # NEXT_PUBLIC_* se incrustan en el JavaScript del navegador: si cambian, hay que reconstruir.
         NEXT_PUBLIC_BAGISTO_ENDPOINT: https://${ADMIN_DOMINIO}
-        NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
         NEXT_PUBLIC_CURRENCY_CODE: PEN
+        # Sólo para compilar; NO se incrusta en el navegador.
+        BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
     restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [tienda]
+    # Las consultas a la API (https://ADMIN_DOMINIO) van directo al Nginx de este
+    # servidor, sin salir a internet y volver (menos latencia en cada página).
+    extra_hosts: ["${ADMIN_DOMINIO}:host-gateway"]
     ports:
       - "127.0.0.1:3000:3000"
     environment:
       NEXT_PUBLIC_BAGISTO_ENDPOINT: https://${ADMIN_DOMINIO}
-      NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
       NEXT_PUBLIC_CURRENCY_CODE: PEN
+      BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
       NEXTAUTH_URL: https://${TIENDA_DOMINIO}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
       COMPANY_NAME: ${COMPANY_NAME}
     depends_on: [web]
+
+networks:
+  default:
+  datos:
+    internal: true
+  tienda:
 
 volumes:
   db-data:

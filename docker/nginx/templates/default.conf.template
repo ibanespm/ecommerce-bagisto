@@ -8,6 +8,29 @@ server {
     root /var/www/html/public;
     index index.php;
     client_max_body_size 25M;
+    server_tokens off;
+
+    # IP real del cliente (viene del Nginx del servidor / de Docker)
+    set_real_ip_from 172.16.0.0/12;
+    set_real_ip_from 192.168.0.0/16;
+    set_real_ip_from 10.0.0.0/8;
+    set_real_ip_from 127.0.0.1;
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+    # JSON de la API y assets del admin comprimidos
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_types application/json application/graphql-response+json application/ld+json
+               application/javascript text/css text/plain image/svg+xml;
+
+    # Documentación y consolas de la API: no se publican (también se apagan por .env)
+    location ~ ^/api/(docs|graphiql|swagger|graphql/graphql_playground) {
+        return 404;
+    }
 
     # Rutas que sí atiende Laravel
     location ~ ^/(admin|api|cache|payu|up)(/|$) {
@@ -18,6 +41,7 @@ server {
     location ~ ^/(storage|themes|build|vendor|fonts)/ {
         try_files $uri =404;
         expires 30d;
+        add_header Cache-Control "public";
         access_log off;
     }
 

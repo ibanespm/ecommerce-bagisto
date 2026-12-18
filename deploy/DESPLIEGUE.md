@@ -1,112 +1,127 @@
-# Despliegue en servidor Ubuntu (Nginx + HTTPS)
+# Despliegue en servidor Ubuntu (Docker + Nginx + HTTPS)
 
-## Arquitectura
+Todo se hace con **un solo script**: `deploy/sumaq.sh`. Ejecútalo sin argumentos para ver
+la ayuda. Arquitectura y medidas de seguridad: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md).
 
-```
-Internet ──► Nginx del servidor (SSL Let's Encrypt, puertos 80/443)
-              ├─ https://midominio.com        ─► 127.0.0.1:3000  Tienda Next.js (contenedor frontend)
-              └─ https://admin.midominio.com  ─► 127.0.0.1:8080  Bagisto: admin, API e imágenes
-                                                   ├─ web (nginx) ─► app (PHP-FPM)
-                                                   ├─ queue (cola: correos, índices)
-                                                   ├─ scheduler (tareas programadas)
-                                                   ├─ db (MySQL 8, volumen db-data)
-                                                   └─ redis
-```
-
-- La tienda por defecto de Bagisto (Blade) **no se publica**: en el dominio admin
-  sólo responden `/admin`, `/api`, `/storage`, `/cache` y `/payu`; cualquier otra
-  ruta redirige (301) a la tienda Next.
-- MySQL y Redis no se exponen a internet.
-
-## Qué hay que llevar al servidor
-
-| Qué | Dónde está | Cómo se lleva |
+| Comando | Dónde | Qué hace |
 |---|---|---|
-| Código (diseño, componentes, Docker, Nginx) | git | `git clone` / `git pull` |
-| Productos, categorías, precios, reseñas, banners, menú, contactos, ajustes de la tarjeta | base de datos (Docker) | `deploy/exportar-datos.sh` → `bagisto.sql.gz` |
-| Imágenes subidas (productos, categorías, banners, logos) | `backend/storage/app/public` | `deploy/exportar-datos.sh` → `storage-public.tar.gz` |
-| Contraseñas y claves | `.env` (no van a git) | se crean en el servidor |
+| `sudo bash deploy/sumaq.sh instalar` | servidor, 1 vez | Docker, Nginx, Certbot, ufw, fail2ban, swap, actualizaciones automáticas, respaldo diario |
+| `bash deploy/sumaq.sh desplegar` | servidor | Respaldo → build → `composer install` → migraciones → cachés → reinicio → tienda |
+| `bash deploy/sumaq.sh actualizar` | servidor | `git pull` + `desplegar` |
+| `bash deploy/sumaq.sh respaldo` | servidor | BD + imágenes en `respaldos/AAAA-MM-DD_HHMM/` (se borran a los 14 días) |
+| `bash deploy/sumaq.sh importar` | servidor, 1 vez | Carga los datos exportados de la PC (**reemplaza la BD**) |
+| `bash deploy/sumaq.sh estado` / `logs [servicio]` | servidor | Diagnóstico |
+| `bash deploy/sumaq.sh artisan <comando>` | servidor | `php artisan` como www-data |
+| `bash deploy/sumaq.sh nginx` | servidor (sudo) | Reinstala la config de Nginx (ver nota en paso 6) |
+| `bash deploy/sumaq.sh exportar` | PC (Git Bash) | Exporta BD e imágenes de desarrollo a `deploy/respaldo/` |
 
 ## Requisitos
 
-- Ubuntu 22.04 o 24.04, mínimo 2 vCPU y 4 GB de RAM (compilar Next necesita memoria).
-- Dos registros DNS tipo A apuntando a la IP del servidor:
-  `midominio.com` (y `www`) y `admin.midominio.com`.
+- Ubuntu 22.04 o 24.04, mínimo 2 vCPU y 4 GB de RAM.
+- Usuario con `sudo` (no trabajar como root) y acceso SSH por llave.
+- DNS tipo A hacia la IP del servidor: `midominio.com`, `www.midominio.com` y `admin.midominio.com`.
+- El hosting y el dominio están a nombre del cliente.
 
-## 1. En tu PC: exportar los datos
+## Primera instalación
+
+### 1. En tu PC: exportar los datos
 
 Con Docker encendido (`docker compose start`), en Git Bash:
 
 ```bash
-bash deploy/exportar-datos.sh
+bash deploy/sumaq.sh exportar
 ```
 
-Copia también la línea `APP_KEY=` de `backend/.env` y la clave de la tienda
-(`NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY` de `frontend/.env.local`): se usan en el paso 3.
+Anota también `APP_KEY=` de `backend/.env` y la storefront key de `frontend/.env.local`.
 
-## 2. En el servidor: código y datos
+### 2. En el servidor: código, datos y configuración
 
 ```bash
 git clone <url-del-repositorio> sumaq && cd sumaq
 # desde tu PC:  scp -r deploy/respaldo usuario@IP:~/sumaq/deploy/
-```
-
-## 3. Configuración
-
-```bash
 cp .env.production.example .env
-nano .env          # dominios, contraseñas de BD, STOREFRONT_KEY, NEXTAUTH_SECRET (openssl rand -base64 32)
+nano .env     # dominios, contraseñas largas, STOREFRONT_KEY, NEXTAUTH_SECRET (openssl rand -base64 32)
 ```
 
-## 4. Preparar el servidor (una sola vez)
+### 3. Preparar el servidor (una sola vez)
 
 ```bash
-sudo bash deploy/instalar-servidor.sh   # Docker, Nginx, Certbot, firewall
-# cerrar sesión SSH y volver a entrar (para usar docker sin sudo)
+sudo bash deploy/sumaq.sh instalar
+exit          # cerrar SSH y volver a entrar (para usar docker sin sudo)
 ```
 
-## 5. Levantar el backend y cargar los datos
+### 4. Backend y datos
 
 ```bash
-bash deploy/desplegar.sh         # crea backend/.env; el frontend se salta hasta tener SSL
-nano backend/.env                # pegar la APP_KEY de desarrollo
+cd sumaq
+bash deploy/sumaq.sh desplegar      # crea backend/.env; la tienda se salta hasta tener SSL
+nano backend/.env                   # pegar la APP_KEY de desarrollo (los datos cifrados la necesitan)
 docker compose -f docker-compose.prod.yml restart app queue scheduler
-bash deploy/importar-datos.sh    # base de datos + imágenes (escribe SI)
+bash deploy/sumaq.sh importar       # escribe SI
 ```
 
-## 6. HTTPS
+### 5. HTTPS
 
 ```bash
 sudo certbot --nginx -d midominio.com -d www.midominio.com -d admin.midominio.com
 ```
 
-Certbot agrega el certificado, redirige http→https y lo renueva solo.
+Certbot instala el certificado, redirige http→https y lo renueva solo (`systemctl list-timers | grep certbot`).
 
-## 7. Levantar la tienda
+### 6. Tienda
 
 ```bash
-bash deploy/desplegar.sh
+bash deploy/sumaq.sh desplegar
 ```
 
 Revisa `https://midominio.com` y `https://admin.midominio.com/admin`.
 
+> **Nginx y Certbot**: Certbot modifica `/etc/nginx/sites-available/sumaq.conf`. Si luego
+> cambias `deploy/nginx/sumaq.conf`, aplica el cambio editando el archivo del servidor
+> (`sudo nano …`, `sudo nginx -t && sudo systemctl reload nginx`). Si usas
+> `sudo bash deploy/sumaq.sh nginx`, vuelve a correr el comando de Certbot del paso 5.
+
 ## Actualizaciones
 
 ```bash
-git pull && bash deploy/desplegar.sh
+bash deploy/sumaq.sh actualizar
 ```
 
-Los datos (productos, banners, etc.) se editan directamente en el admin de producción:
-**no** vuelvas a correr `importar-datos.sh`, porque reemplaza la base de datos.
+Hace respaldo automático antes de tocar nada (requisito del contrato). Los datos (productos,
+banners, precios) se editan en el admin de producción: **no** vuelvas a correr `importar`.
+
+## Respaldos y restauración
+
+- Automático: todos los días a las 03:30 (`/etc/cron.d/sumaq`) y antes de cada despliegue.
+- Ubicación: `~/sumaq/respaldos/` (permisos 700). Cambiar la retención: `RESPALDO_DIAS=30 bash deploy/sumaq.sh respaldo`.
+- **Copiarlos fuera del servidor** (contienen datos personales de clientes, Ley 29733):
+  `scp -r usuario@IP:~/sumaq/respaldos ./respaldos-servidor` o un almacenamiento externo cifrado.
+
+Restaurar un respaldo:
+
+```bash
+cp respaldos/AAAA-MM-DD_HHMM/* deploy/respaldo/
+bash deploy/sumaq.sh importar
+```
+
+## Lista de verificación de seguridad
+
+- [ ] `.env` con contraseñas largas y distintas (BD, root de BD, `NEXTAUTH_SECRET`).
+- [ ] SSH sólo con llave: en `/etc/ssh/sshd_config` → `PasswordAuthentication no`, `PermitRootLogin no`; `sudo systemctl reload ssh`.
+- [ ] Usuario admin de Bagisto con contraseña fuerte; borrar o cambiar el admin de ejemplo.
+- [ ] Si la oficina tiene IP fija, restringir `/admin` (bloque `location /admin` en Nginx).
+- [ ] `https://admin.midominio.com/api/graphiql` y `/api/docs` deben dar 404.
+- [ ] Límite de la storefront key ≥ 1000/min (Admin → Configuración → Storefront keys).
+- [ ] Probar una restauración de respaldo al menos una vez.
 
 ## Comandos útiles
 
 ```bash
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml logs -f frontend      # o app, web, queue
-docker compose -f docker-compose.prod.yml exec app php artisan optimize:clear
-# Respaldo de la base de datos
-docker compose -f docker-compose.prod.yml exec -T db sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" bagisto' | gzip > respaldo-$(date +%F).sql.gz
+bash deploy/sumaq.sh estado
+bash deploy/sumaq.sh logs frontend          # o app, web, queue, scheduler, db
+bash deploy/sumaq.sh artisan optimize:clear
+bash deploy/sumaq.sh artisan indexer:index --mode=full
+docker compose -f docker-compose.prod.yml restart frontend
 ```
 
 ## Pendientes antes de abrir al público
@@ -114,4 +129,4 @@ docker compose -f docker-compose.prod.yml exec -T db sh -c 'exec mysqldump -uroo
 - Configurar el correo SMTP real en el admin (Configuración → Correo).
 - Cambiar los datos de contacto, WhatsApp y redes de relleno (Configuración → Temas).
 - Quitar los precios especiales y reseñas de prueba.
-- Integración de PayU Perú en el checkout de la tienda Next.
+- Integración de **PayU Perú** (el paquete PayU incluido es PayU India; ver ARQUITECTURA).
