@@ -19,7 +19,7 @@ la ayuda. Arquitectura y medidas de seguridad: [docs/ARQUITECTURA.md](../docs/AR
 
 - Ubuntu 22.04 o 24.04, mínimo 2 vCPU y 4 GB de RAM.
 - Usuario con `sudo` (no trabajar como root) y acceso SSH por llave.
-- DNS tipo A hacia la IP del servidor: `midominio.com`, `www.midominio.com` y `admin.midominio.com`.
+- DNS tipo A hacia la IP del servidor: `sumaqimport.digital`, `www.sumaqimport.digital` y `admin.sumaqimport.digital`.
 - El hosting y el dominio están a nombre del cliente.
 
 ## Primera instalación
@@ -37,7 +37,7 @@ Anota también `APP_KEY=` de `backend/.env` y la storefront key de `frontend/.en
 ### 2. En el servidor: código, datos y configuración
 
 ```bash
-git clone <url-del-repositorio> sumaq && cd sumaq
+git clone https://github.com/ibanespm/ecommerce-bagisto.git sumaq && cd sumaq
 # desde tu PC:  scp -r deploy/respaldo usuario@IP:~/sumaq/deploy/
 cp .env.production.example .env
 nano .env     # dominios, contraseñas largas, STOREFRONT_KEY, NEXTAUTH_SECRET (openssl rand -base64 32)
@@ -63,7 +63,7 @@ bash deploy/sumaq.sh importar       # escribe SI
 ### 5. HTTPS
 
 ```bash
-sudo certbot --nginx -d midominio.com -d www.midominio.com -d admin.midominio.com
+sudo certbot --nginx -d sumaqimport.digital -d www.sumaqimport.digital -d admin.sumaqimport.digital
 ```
 
 Certbot instala el certificado, redirige http→https y lo renueva solo (`systemctl list-timers | grep certbot`).
@@ -74,7 +74,7 @@ Certbot instala el certificado, redirige http→https y lo renueva solo (`system
 bash deploy/sumaq.sh desplegar
 ```
 
-Revisa `https://midominio.com` y `https://admin.midominio.com/admin`.
+Revisa `https://sumaqimport.digital` y `https://admin.sumaqimport.digital/admin`.
 
 > **Nginx y Certbot**: Certbot modifica `/etc/nginx/sites-available/sumaq.conf`. Si luego
 > cambias `deploy/nginx/sumaq.conf`, aplica el cambio editando el archivo del servidor
@@ -110,7 +110,7 @@ bash deploy/sumaq.sh importar
 - [ ] SSH sólo con llave: en `/etc/ssh/sshd_config` → `PasswordAuthentication no`, `PermitRootLogin no`; `sudo systemctl reload ssh`.
 - [ ] Usuario admin de Bagisto con contraseña fuerte; borrar o cambiar el admin de ejemplo.
 - [ ] Si la oficina tiene IP fija, restringir `/admin` (bloque `location /admin` en Nginx).
-- [ ] `https://admin.midominio.com/api/graphiql` y `/api/docs` deben dar 404.
+- [ ] `https://admin.sumaqimport.digital/api/graphiql` y `/api/docs` deben dar 404.
 - [ ] Límite de la storefront key ≥ 1000/min (Admin → Configuración → Storefront keys).
 - [ ] Probar una restauración de respaldo al menos una vez.
 

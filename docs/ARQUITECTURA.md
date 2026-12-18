@@ -9,7 +9,7 @@
                 │ Nginx del servidor (Ubuntu)     │  SSL Let's Encrypt, HSTS,
                 │ ufw: sólo 22, 80, 443           │  límite de intentos de login
                 └───────┬─────────────────┬──────┘
-       midominio.com    │                 │   admin.midominio.com
+ sumaqimport.digital    │                 │   admin.sumaqimport.digital
                         ▼                 ▼
         127.0.0.1:3000 ┌──────────┐   ┌──────────┐ 127.0.0.1:8080
                        │ frontend │   │   web    │ nginx: sólo /admin, /api,
@@ -45,13 +45,13 @@ Redes Docker:
 
 ## Flujo de una página de la tienda
 
-1. El navegador pide `https://midominio.com/product/x` → Nginx del host → contenedor `frontend`.
-2. Next renderiza en el servidor y consulta `https://admin.midominio.com/api/graphql` con la
+1. El navegador pide `https://sumaqimport.digital/product/x` → Nginx del host → contenedor `frontend`.
+2. Next renderiza en el servidor y consulta `https://admin.sumaqimport.digital/api/graphql` con la
    cabecera `X-STOREFRONT-KEY`. Gracias a `extra_hosts` ese dominio se resuelve al propio
    servidor, así que la consulta no sale a internet.
 3. Las respuestas de catálogo se cachean en Next (`revalidate: 60` s, etiquetas `products`,
    `categories`…). Carrito, checkout y cuenta usan `no-store`.
-4. Las imágenes vienen de `https://admin.midominio.com/storage/...` y Next las optimiza
+4. Las imágenes vienen de `https://admin.sumaqimport.digital/storage/...` y Next las optimiza
    (`/_next/image`, AVIF/WebP, caché 1 día).
 5. Las acciones del navegador (carrito, checkout) van a `/api/graphql` **de Next**
    (`frontend/src/app/api/graphql/route.ts`), que sólo acepta una lista cerrada de
