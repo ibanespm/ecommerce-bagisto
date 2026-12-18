@@ -2,6 +2,8 @@ import { configHeader } from '@/utils/constants';
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Imagen Docker liviana para producción (frontend/Dockerfile)
+  output: "standalone",
   reactStrictMode: true,
   typescript: {
     ignoreBuildErrors: false,
