@@ -8,3 +8,6 @@ frontend/.next/
 frontend-dev.log
 *.docx
 *.log
+
+# Respaldos de datos para subir al servidor (contienen la base de datos)
+deploy/respaldo/

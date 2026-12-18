@@ -1,0 +1,103 @@
+# Entorno de PRODUCCIÓN (servidor Ubuntu). Guía: deploy/DESPLIEGUE.md
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Los puertos se publican sólo en 127.0.0.1: el Nginx del servidor (con SSL)
+# es el único punto de entrada desde internet.
+#   - Tienda Next.js       -> 127.0.0.1:3000  (https://TIENDA_DOMINIO)
+#   - Admin + API Bagisto  -> 127.0.0.1:8080  (https://ADMIN_DOMINIO)
+name: sumaq
+
+services:
+  app:
+    build: ./docker/php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
+      - ./docker/php/www-pool.conf:/usr/local/etc/php-fpm.d/zz-pool.conf:ro
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  # Procesa la cola (correos, reindexado, importaciones). QUEUE_CONNECTION=redis
+  queue:
+    build: ./docker/php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
+    depends_on: [app]
+
+  # Tareas programadas de Bagisto (índices de precios, reportes, etc.)
+  scheduler:
+    build: ./docker/php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan schedule:work
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro
+    depends_on: [app]
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./backend:/var/www/html:ro
+      - ./docker/nginx/templates:/etc/nginx/templates:ro
+    environment:
+      # A dónde se redirige la tienda por defecto de Bagisto
+      FRONTEND_URL: https://${TIENDA_DOMINIO}
+    depends_on: [app]
+
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Se incrustan en el JavaScript al compilar: si cambian, hay que reconstruir.
+        NEXT_PUBLIC_BAGISTO_ENDPOINT: https://${ADMIN_DOMINIO}
+        NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
+        NEXT_PUBLIC_CURRENCY_CODE: PEN
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NEXT_PUBLIC_BAGISTO_ENDPOINT: https://${ADMIN_DOMINIO}
+      NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
+      NEXT_PUBLIC_CURRENCY_CODE: PEN
+      NEXTAUTH_URL: https://${TIENDA_DOMINIO}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      COMPANY_NAME: ${COMPANY_NAME}
+    depends_on: [web]
+
+volumes:
+  db-data:
+  redis-data:

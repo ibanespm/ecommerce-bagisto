@@ -1,0 +1,42 @@
+# Backend Bagisto (admin + API + imágenes).
+# La tienda Blade que trae Bagisto por defecto NO se publica: cualquier ruta
+# que no sea del admin, la API o archivos estáticos redirige al frontend Next.
+# ${FRONTEND_URL} se reemplaza al arrancar el contenedor (variable de entorno).
+server {
+    listen 80;
+    server_name _;
+    root /var/www/html/public;
+    index index.php;
+    client_max_body_size 25M;
+
+    # Rutas que sí atiende Laravel
+    location ~ ^/(admin|api|cache|payu|up)(/|$) {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Archivos estáticos (imágenes subidas, assets del admin)
+    location ~ ^/(storage|themes|build|vendor|fonts)/ {
+        try_files $uri =404;
+        expires 30d;
+        access_log off;
+    }
+
+    location = /favicon.ico { try_files $uri =404; access_log off; }
+
+    # Único punto de entrada PHP, sólo por redirección interna
+    location = /index.php {
+        internal;
+        fastcgi_pass app:9000;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_read_timeout 120s;
+    }
+
+    location ~ \.php$ { return 404; }
+    location ~ /\.(?!well-known).* { deny all; }
+
+    # Todo lo demás (la tienda por defecto de Bagisto) -> tienda Next
+    location / {
+        return 301 ${FRONTEND_URL}$request_uri;
+    }
+}
