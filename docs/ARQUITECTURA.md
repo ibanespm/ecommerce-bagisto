@@ -13,8 +13,8 @@
                         ▼                 ▼
         127.0.0.1:3000 ┌──────────┐   ┌──────────┐ 127.0.0.1:8080
                        │ frontend │   │   web    │ nginx: sólo /admin, /api,
-                       │ Next.js  │   │ (nginx)  │ /storage, /cache, /payu, /up
-                       └────┬─────┘   └────┬─────┘ el resto → 301 a la tienda
+                       │ Next.js  │   │ (nginx)  │ /storage, /cache, /payu,
+                       └────┬─────┘   └────┬─────┘ /mercadopago, /up; el resto → 301
                             │              │ FastCGI
        GraphQL (servidor)   │         ┌────▼─────┐   ┌─────────┐ ┌───────────┐
        https://admin…/api ──┘  ─────► │   app    │   │  queue  │ │ scheduler │
@@ -64,7 +64,7 @@ Redes Docker:
 
 Bagisto trae una tienda Blade/Vue (paquete `Webkul/Shop`). **No se publica**: el Nginx
 interno (`docker/nginx/templates/default.conf.template`) sólo deja pasar a Laravel
-`/admin`, `/api`, `/cache`, `/payu` y `/up`; cualquier otra ruta responde `301` hacia la
+`/admin`, `/api`, `/cache`, `/payu`, `/mercadopago` y `/up`; cualquier otra ruta responde `301` hacia la
 tienda Next. Por eso **no consume recursos**: ninguna petición llega a sus controladores
 ni vistas, y su caché de páginas está apagada (`RESPONSE_CACHE_ENABLED=false`).
 
@@ -121,6 +121,13 @@ ejecución es nulo si están desactivados.
 | `docker/php/prod.ini`, `www-pool.conf` | PHP y PHP-FPM |
 | `docker/nginx/templates/default.conf.template` | Qué rutas del backend son públicas |
 | `deploy/nginx/sumaq.conf` | Dominios, SSL, límites, cabeceras |
+
+## Pagos
+
+- **Mercado Pago** (Checkout Pro): paquete propio `backend/packages/Sumaq/MercadoPago`.
+  Flujo, configuración y pruebas en `docs/INTEGRACION-MERCADOPAGO.md`. Es adicional al contrato.
+- Métodos que traen credenciales de ejemplo (Stripe, Razorpay, PayU India, PhonePe, PayPal) aparecen
+  en el checkout mientras estén activos: desactivarlos en el admin.
 
 ## Pendientes conocidos
 

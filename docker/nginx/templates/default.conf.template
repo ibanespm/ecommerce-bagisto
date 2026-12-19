@@ -33,7 +33,7 @@ server {
     }
 
     # Rutas que sí atiende Laravel
-    location ~ ^/(admin|api|cache|payu|up)(/|$) {
+    location ~ ^/(admin|api|cache|payu|mercadopago|up)(/|$) {
         try_files $uri $uri/ /index.php?$query_string;
     }
 

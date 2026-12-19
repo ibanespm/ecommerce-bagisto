@@ -24,6 +24,9 @@ x-php: &php
   logging: *logging
   security_opt: ["no-new-privileges:true"]
   networks: [default, datos]
+  environment:
+    # Mercado Pago devuelve al cliente a esta tienda (backend/packages/Sumaq/MercadoPago)
+    FRONTEND_URL: https://${TIENDA_DOMINIO}
   volumes:
     - ./backend:/var/www/html
     - ./docker/php/prod.ini:/usr/local/etc/php/conf.d/zz-prod.ini:ro

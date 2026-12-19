@@ -144,28 +144,25 @@ export const useCheckout = () => {
     {
       onCompleted: (response) => {
         const responseData = response?.createCheckoutOrder?.checkoutOrder;
-        const targetOrderId = responseData?.orderId || responseData?.id;
-        const isSuccess = responseData?.success ?? Boolean(targetOrderId);
 
-        if (isSuccess || targetOrderId) {
-          showToast("¡Pedido realizado con éxito!", "success");
-          if (targetOrderId) {
-            setCookie(ORDER_ID, targetOrderId);
+        // Pasarela con redirección (Mercado Pago): la API NO crea el pedido todavía
+        // (orderId vacío, id = id del carrito). El pedido se crea al volver del pago.
+        const redirectUrl = responseData?.redirectUrl;
+        if (redirectUrl) {
+          if (isPaymentGatewayUrl(redirectUrl)) {
+            window.location.href = redirectUrl;
+          } else {
+            showToast("Este método de pago no está disponible. Elige otro.", "warning");
           }
-          dispatch(clearCart());
-          router.replace("/success");
           return;
         }
 
-        const redirectUrl = responseData?.redirectUrl;
-        const isInternalBagistoUrl =
-          redirectUrl &&
-          (redirectUrl.includes("/checkout/cart") ||
-            redirectUrl.includes("/checkout/onepage") ||
-            redirectUrl.includes("bagisto.com"));
-
-        if (redirectUrl && !isInternalBagistoUrl) {
-          window.location.href = redirectUrl;
+        const targetOrderId = responseData?.orderId;
+        if (responseData?.success && targetOrderId) {
+          showToast("¡Pedido realizado con éxito!", "success");
+          setCookie(ORDER_ID, targetOrderId);
+          dispatch(clearCart());
+          router.replace("/success");
           return;
         }
 
@@ -184,7 +181,9 @@ export const useCheckout = () => {
     });
 
     const checkoutOrder = data?.createCheckoutOrder?.checkoutOrder;
-    if (checkoutOrder?.orderId || checkoutOrder?.id || checkoutOrder?.success) {
+    // Sólo con pedido creado: si va a la pasarela, el carrito debe seguir vivo
+    // por si el pago falla y el cliente vuelve a intentarlo.
+    if (checkoutOrder?.orderId && !checkoutOrder?.redirectUrl) {
       const isGuest = getCookie(IS_GUEST);
       if (isGuest === "true") {
         await resetGuestToken();
@@ -203,3 +202,21 @@ export const useCheckout = () => {
     savePlaceOrder,
   };
 };
+
+/**
+ * Pasarelas a las que se permite enviar al cliente. Otras URLs de redirección
+ * (p. ej. las de la tienda Blade de Bagisto o PayU India) no funcionan en esta tienda.
+ */
+const PAYMENT_GATEWAY_HOSTS = ["mercadopago.com.pe", "mercadopago.com"];
+
+function isPaymentGatewayUrl(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return (
+      protocol === "https:" &&
+      PAYMENT_GATEWAY_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))
+    );
+  } catch {
+    return false;
+  }
+}

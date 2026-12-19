@@ -93,4 +93,9 @@ return [
     TaxServiceProvider::class,
     ThemeServiceProvider::class,
     UserServiceProvider::class,
+
+    /**
+     * Paquetes propios de Sumaq Import.
+     */
+    Sumaq\MercadoPago\Providers\MercadoPagoServiceProvider::class,
 ];

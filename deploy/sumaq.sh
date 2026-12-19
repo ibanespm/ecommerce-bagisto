@@ -232,7 +232,7 @@ cmd_exportar() {
   info "Empaquetando imágenes (productos, categorías, banners, logos)"
   tar -czf deploy/respaldo/storage-public.tar.gz -C backend/storage/app public
   ls -lh deploy/respaldo
-  echo "Listo. Copia la carpeta al servidor:  scp -r deploy/respaldo usuario@IP:~/sumaq/deploy/"
+  echo "Listo. Copia la carpeta al servidor:  scp -r deploy/respaldo sumaq@189.12.81.12:~/sumaq/deploy/"
 }
 
 ayuda() { awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' "$0"; }
