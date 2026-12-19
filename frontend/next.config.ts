@@ -9,10 +9,16 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
-    // Solo en desarrollo: Next bloquea imágenes desde IPs locales (anti-SSRF).
-    dangerouslyAllowLocalIP: /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(
-      process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT ?? "",
-    ),
+    // Next bloquea imágenes que resuelven a IPs locales/privadas (anti-SSRF). Se permite:
+    // - en desarrollo (backend en localhost);
+    // - en producción con IMAGES_ALLOW_LOCAL_IP=1: el contenedor resuelve ADMIN_DOMINIO a la
+    //   IP privada del servidor (extra_hosts en docker-compose.prod.yml). El riesgo queda
+    //   acotado porque remotePatterns sólo acepta el dominio del backend.
+    dangerouslyAllowLocalIP:
+      process.env.IMAGES_ALLOW_LOCAL_IP === "1" ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(
+        process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT ?? "",
+      ),
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
     remotePatterns: [

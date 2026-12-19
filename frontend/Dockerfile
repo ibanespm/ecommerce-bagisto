@@ -11,8 +11,11 @@ ARG NEXT_PUBLIC_CURRENCY_CODE=PEN
 # Clave de la API sólo para prerenderizar al compilar. Es un ARG (no ENV) y sin
 # prefijo NEXT_PUBLIC_: no queda en el JavaScript del navegador ni en la imagen final.
 ARG BAGISTO_STOREFRONT_KEY
+# 1 = permitir optimizar imágenes del backend aunque resuelva a IP privada (ver next.config.ts)
+ARG IMAGES_ALLOW_LOCAL_IP=0
 ENV NEXT_PUBLIC_BAGISTO_ENDPOINT=$NEXT_PUBLIC_BAGISTO_ENDPOINT \
     NEXT_PUBLIC_CURRENCY_CODE=$NEXT_PUBLIC_CURRENCY_CODE \
+    IMAGES_ALLOW_LOCAL_IP=$IMAGES_ALLOW_LOCAL_IP \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

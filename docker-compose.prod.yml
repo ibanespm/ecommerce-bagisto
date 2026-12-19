@@ -113,6 +113,9 @@ services:
         NEXT_PUBLIC_CURRENCY_CODE: PEN
         # Sólo para compilar; NO se incrusta en el navegador.
         BAGISTO_STOREFRONT_KEY: ${STOREFRONT_KEY}
+        # Por extra_hosts (abajo) ADMIN_DOMINIO resuelve a la IP privada del servidor;
+        # sin esto Next 16 rechaza las imágenes de productos y banners (anti-SSRF).
+        IMAGES_ALLOW_LOCAL_IP: "1"
     restart: unless-stopped
     logging: *logging
     security_opt: ["no-new-privileges:true"]
