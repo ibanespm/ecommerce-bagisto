@@ -96,7 +96,7 @@ devuelve su URL. El pedido se crea después, cuando el pago se confirma.
     │ GET /pago/mercadopago?payment_id=…           │                               │
     │──────────────────►│ GET /mercadopago/confirmar?payment_id=… ►│ (mismo proceso, idempotente)
     │                   │◄── {estado, pedido} ─────│                               │
-    │◄─ /success  o  /pago/resultado?estado=…      │                               │
+    │◄─ /pedido/{ref} o /pago/resultado?estado=…   │                               │
 ```
 
 El pedido lo crea **quien llegue primero** (webhook o retorno); el segundo encuentra el pedido
@@ -106,7 +106,7 @@ ya creado. Un candado por carrito (`Cache::lock`, en Redis) evita que ambos lo c
 
 | Estado en Mercado Pago | Qué pasa en Bagisto | Lo que ve el cliente |
 |---|---|---|
-| `approved` | Pedido **processing** + factura pagada + transacción | `/success` con su número de pedido |
+| `approved` | Pedido **processing** + factura pagada + transacción | `/pedido/{referencia}`: constancia con el detalle de la compra |
 | `pending`, `in_process`, `authorized` (p. ej. Yape) | Pedido **pending_payment**, carrito cerrado. Al aprobarse se factura solo | "Tu pedido está registrado, pago pendiente" |
 | `rejected`, `cancelled` | Si había pedido pendiente se **cancela** (devuelve stock). Si no, el carrito sigue activo | "El pago no fue aprobado" + volver a intentar |
 | `refunded`, `charged_back`, `in_mediation` | Sólo se registra en el log: gestión manual | — |
@@ -124,7 +124,7 @@ corresponde, devolver el dinero desde el panel de Mercado Pago.
 
 | Archivo | Para qué |
 |---|---|
-| `src/Payment/MercadoPago.php` | El método de pago. `getRedirectUrl()` crea la preferencia (cobra el total del carrito como un ítem: incluye envío, IGV y descuentos) y la guarda en caché 60 min para no duplicarla |
+| `src/Payment/MercadoPago.php` | El método de pago. `getRedirectUrl()` crea la preferencia (una línea por producto más el envío; la suma siempre es el total del carrito y los descuentos se reparten entre los productos) y la guarda en caché 60 min para no duplicarla |
 | `src/Services/MercadoPagoClient.php` | Las dos llamadas a la API: crear preferencia y consultar pago (con `Http` de Laravel, sin SDK) |
 | `src/Services/PaymentProcessor.php` | Convierte un pago en pedido. Idempotente. Tabla de estados de arriba |
 | `src/Http/Controllers/MercadoPagoController.php` | `POST /mercadopago/webhook` (valida firma) y `GET /mercadopago/confirmar` |
@@ -225,7 +225,7 @@ Fuente: <https://www.mercadopago.com.pe/developers/es/docs/checkout-pro/integrat
 ### Lista de verificación
 
 - [ ] Mercado Pago aparece en el checkout y los métodos que no se usan no.
-- [ ] `APRO` → vuelve a `/success`; en el admin el pedido está en *Procesando* con factura y transacción.
+- [ ] `APRO` → vuelve a la constancia `/pedido/...`; en el admin el pedido está en *Procesando* con factura y transacción.
 - [ ] `CONT` → página "pago pendiente"; pedido en *Pendiente de pago*.
 - [ ] `OTHE` → "el pago no fue aprobado"; el carrito sigue con sus productos.
 - [ ] "Volver a la tienda" sin pagar → "No se completó el pago"; carrito intacto.
@@ -250,8 +250,11 @@ bash deploy/sumaq.sh logs app     # errores al crear preferencias
 
 ### Pasar a dinero real
 
-1. En Mercado Pago, **Credenciales de producción** (puede pedir completar datos del negocio).
-2. En el admin: Access Token de producción y **Modo de prueba desactivado**.
+1. En Mercado Pago, con la **cuenta real del negocio**, **Credenciales de producción**. Ojo: las de un
+   *usuario de prueba* también empiezan con `APP_USR-`, pero no cobran dinero real.
+2. `read -rs T; echo "$T" | bash deploy/sumaq.sh artisan sumaq:mercadopago --stdin` (pegar el Access
+   Token y Enter; no se muestra ni queda en el historial): lo valida, lo guarda y dice
+   si la cuenta es de prueba o real. También se puede pegar en el admin con **Modo de prueba desactivado**.
 3. Una compra real de monto bajo y su devolución desde el panel de Mercado Pago.
 
 ## 10. Operación y problemas frecuentes

@@ -67,12 +67,17 @@ class MercadoPago extends Payment
 
         $total = number_format((float) $cart->grand_total, 2, '.', '');
 
-        // Si cambia el total o los productos, se crea otra preferencia.
+        // Si cambia el total, los productos, el envío, el correo o la cuenta, se crea otra preferencia.
         $cacheKey = sprintf(
             'mercadopago:preferencia:%d:%s:%s',
             $cart->id,
             $total,
-            md5($cart->items->map(fn ($item) => $item->id.'x'.$item->quantity)->implode(','))
+            md5(implode('|', [
+                $cart->items->map(fn ($item) => $item->id.'x'.$item->quantity)->implode(','),
+                $cart->shipping_method,
+                $cart->customer_email,
+                $this->getConfigData('access_token'),
+            ]))
         );
 
         return Cache::remember($cacheKey, now()->addMinutes(config('mercadopago.preference_ttl')), function () use ($cart, $total) {
@@ -97,26 +102,21 @@ class MercadoPago extends Payment
     }
 
     /**
-     * Cuerpo de la preferencia. Se cobra el total del carrito como un único ítem:
-     * así el monto coincide siempre (envío, IGV y descuentos incluidos).
+     * Cuerpo de la preferencia: una línea por producto más el envío, para que el cliente
+     * vea en Mercado Pago el detalle de lo que compra.
      */
     protected function buildPreference($cart, float $total): array
     {
         $frontendUrl = config('mercadopago.frontend_url');
         $returnUrl = $frontendUrl.'/pago/mercadopago';
 
-        $names = $cart->items->pluck('name')->filter()->implode(', ');
+        // La tienda guarda un correo de relleno (.invalid) cuando el cliente no da el suyo.
+        $email = str_ends_with((string) $cart->customer_email, '.invalid') ? null : $cart->customer_email;
 
         $preference = [
-            'items' => [[
-                'id' => 'carrito-'.$cart->id,
-                'title' => Str::limit('Pedido '.core()->getCurrentChannel()->name.': '.$names, 250),
-                'quantity' => 1,
-                'unit_price' => $total,
-                'currency_id' => $cart->cart_currency_code,
-            ]],
+            'items' => $this->buildItems($cart, $total),
             'payer' => array_filter([
-                'email' => $cart->customer_email,
+                'email' => $email,
                 'name' => $cart->customer_first_name,
                 'surname' => $cart->customer_last_name,
             ]),
@@ -147,6 +147,66 @@ class MercadoPago extends Payment
         }
 
         return $preference;
+    }
+
+    /**
+     * La suma de las líneas debe ser exactamente el total del carrito (PaymentProcessor lo
+     * compara con lo pagado). Se trabaja en céntimos. Mercado Pago no acepta montos negativos:
+     * si hay descuento se reparte entre los productos.
+     */
+    protected function buildItems($cart, float $total): array
+    {
+        $lines = [];
+
+        foreach ($cart->items as $item) {
+            $lines[] = [
+                'id' => (string) $item->sku,
+                'title' => (string) $item->name,
+                'quantity' => (int) $item->quantity,
+                'cents' => (int) round((float) $item->price * 100) * (int) $item->quantity,
+            ];
+        }
+
+        $target = (int) round($total * 100);
+        $shipping = (int) round((float) ($cart->selected_shipping_rate?->price ?? 0) * 100);
+
+        if ($shipping > 0) {
+            $lines[] = [
+                'id' => 'envio',
+                'title' => 'Envío: '.$cart->selected_shipping_rate->method_title,
+                'quantity' => 1,
+                'cents' => $shipping,
+            ];
+        }
+
+        $sum = array_sum(array_column($lines, 'cents'));
+
+        if ($target > $sum) {
+            $lines[] = ['id' => 'impuestos', 'title' => 'Impuestos', 'quantity' => 1, 'cents' => $target - $sum];
+        } elseif ($target < $sum) {
+            $pending = $target;
+            $last = count($lines) - 1;
+
+            foreach ($lines as $i => &$line) {
+                $cents = $i === $last ? $pending : intdiv($line['cents'] * $target, $sum);
+                $pending -= $cents;
+
+                // Con descuento el precio unitario puede no ser exacto: una línea por el total.
+                $line['title'] .= ($line['quantity'] > 1 ? ' x '.$line['quantity'] : '').' (con descuento)';
+                $line['quantity'] = 1;
+                $line['cents'] = $cents;
+            }
+
+            unset($line);
+        }
+
+        return array_values(array_map(fn ($line) => [
+            'id' => $line['id'],
+            'title' => Str::limit($line['title'], 250),
+            'quantity' => $line['quantity'],
+            'unit_price' => round($line['cents'] / $line['quantity'] / 100, 2),
+            'currency_id' => $cart->cart_currency_code,
+        ], array_filter($lines, fn ($line) => $line['cents'] > 0)));
     }
 
     protected function isPublicUrl(string $url): bool

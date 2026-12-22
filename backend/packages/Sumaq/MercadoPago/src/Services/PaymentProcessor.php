@@ -5,6 +5,7 @@ namespace Sumaq\MercadoPago\Services;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Sumaq\Tienda\Services\Constancia;
 use Webkul\Checkout\Facades\Cart;
 use Webkul\Checkout\Repositories\CartRepository;
 use Webkul\Sales\Models\Order;
@@ -54,7 +55,7 @@ class PaymentProcessor
     ) {}
 
     /**
-     * @return array{estado: string, pedido: string|null}
+     * @return array{estado: string, pedido: string|null, referencia: string|null}
      */
     public function process(string $paymentId): array
     {
@@ -225,6 +226,8 @@ class PaymentProcessor
         return [
             'estado' => $estado,
             'pedido' => $order ? (string) ($order->increment_id ?: $order->id) : null,
+            // Abre la constancia en la tienda: /pedido/{referencia}
+            'referencia' => $order ? app(Constancia::class)->referencia($order->id) : null,
         ];
     }
 }

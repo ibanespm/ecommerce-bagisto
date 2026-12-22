@@ -6,6 +6,7 @@ import { getCartToken, getGuestCartId, getCookie } from "@/utils/getCartToken";
 import { bumpCartGeneration } from "@/utils/cart-sync";
 import { useGuestCartToken } from "./useGuestCartToken";
 import { IS_GUEST } from "@/utils/constants";
+import { rememberGuestCart } from "@/utils/guest-cart";
 import { useMutation } from "@apollo/client/react";
 import { CombinedGraphQLErrors, ServerError, ServerParseError, type ErrorLike } from "@apollo/client";
 import { AddToCartData, RemoveCartItemData, UpdateCartItemData } from "@/types/cart/type";
@@ -88,6 +89,7 @@ export const useAddProduct = () => {
         }
         if (responseData) {
           if (responseData.success) {
+            rememberGuestCart(responseData);
             dispatch(addItem(responseData as unknown as Cart));
             showToast("Producto agregado al carrito", "success");
           }
@@ -109,6 +111,7 @@ export const useAddProduct = () => {
       return;
     }
     if (responseData?.success) {
+      rememberGuestCart(responseData);
       dispatch(addItem(responseData as unknown as Cart));
       showToast("Producto agregado al carrito", "success");
     }

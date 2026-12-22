@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Input, Button, Checkbox } from "@heroui/react";
 import { createCustomerAddressAction } from "@/utils/actions";
 import { useToast } from "@/providers/ToastProvider";
+import Select from "@components/common/form/Select";
+import { DEPARTAMENTOS, PAIS } from "@/lib/peru";
 import { CustomerAddress } from "@/types/customer/type";
 
 interface AddressFormValues {
@@ -36,8 +38,8 @@ export default function AddressForm({ initialData }: { initialData?: CustomerAdd
             firstName: initialData?.firstName || "",
             lastName: initialData?.lastName || "",
             address1: initialData?.address1 || initialData?.address || "",
-            country: initialData?.country || "",
-            state: initialData?.state || "",
+            country: PAIS,
+            state: DEPARTAMENTOS.includes(initialData?.state ?? "") ? (initialData?.state as string) : "",
             city: initialData?.city || "",
             postcode: initialData?.postcode || "",
             phone: initialData?.phone || "",
@@ -136,47 +138,23 @@ export default function AddressForm({ initialData }: { initialData?: CustomerAdd
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px] mb-7_5">
-                <Input
-                    {...register("country", { required: "El país es obligatorio" })}
-                    label="País"
-                    labelPlacement="outside"
-                    placeholder="País"
-                    variant="bordered"
-                    isInvalid={!!errors.country}
-                    errorMessage={errors.country?.message as string}
-                    classNames={inputClassNames}
-                />
-                <Input
-                    {...register("state", { required: "El departamento es obligatorio" })}
+                <Select
+                    {...register("state", { required: "Elige el departamento" })}
                     label="Departamento"
-                    labelPlacement="outside"
-                    placeholder="Departamento"
-                    variant="bordered"
-                    isInvalid={!!errors.state}
-                    errorMessage={errors.state?.message as string}
-                    classNames={inputClassNames}
+                    options={DEPARTAMENTOS}
+                    errorMsg={errors.state?.message as string}
                 />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px] mb-7_5">
                 <Input
-                    {...register("city", { required: "La ciudad es obligatoria" })}
-                    label="Ciudad"
+                    {...register("city", { required: "El distrito es obligatorio" })}
+                    label="Distrito o ciudad"
                     labelPlacement="outside"
-                    placeholder="Ciudad"
+                    placeholder="Distrito o ciudad"
                     variant="bordered"
                     isInvalid={!!errors.city}
                     errorMessage={errors.city?.message as string}
-                    classNames={inputClassNames}
-                />
-                <Input
-                    {...register("postcode", { required: "El código postal es obligatorio" })}
-                    label="Código postal"
-                    labelPlacement="outside"
-                    placeholder="Código postal"
-                    variant="bordered"
-                    isInvalid={!!errors.postcode}
-                    errorMessage={errors.postcode?.message as string}
                     classNames={inputClassNames}
                 />
             </div>

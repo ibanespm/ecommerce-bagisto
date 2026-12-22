@@ -6,6 +6,8 @@ import { staticSeo } from "@utils/metadata";
 import { SpeculationRules } from "@components/theme/SpeculationRules";
 import { ErrorBoundary } from "@/components/error/ErrorBoundary";
 import clsx from "clsx";
+import WhatsAppFloat from "@/components/common/WhatsAppFloat";
+import { Suspense } from "react";
 
 
 const __lr = String.fromCharCode(100,115,118,45,50,48,50,53,46,48,52,46,49,57,45,55,101,50,57);
@@ -50,6 +52,9 @@ export default function RootLayout({
           <ErrorBoundary>
             <GlobalProviders>
               {children}
+              <Suspense fallback={null}>
+                <WhatsAppFloat />
+              </Suspense>
             </GlobalProviders>
             <SpeculationRules />
           </ErrorBoundary>

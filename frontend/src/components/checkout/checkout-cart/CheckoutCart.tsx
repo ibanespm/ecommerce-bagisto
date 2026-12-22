@@ -114,7 +114,9 @@ export default function CheckoutCart({
                   currencyCode={CURRENCY_CODE}
                 />
               ) : (
-                <p className="text-right text-base">Se calcula en el siguiente paso</p>
+                <p className="text-right text-base">
+                  {cartItems?.selectedShippingRate ? "No se cobra ahora" : "Se elige en el siguiente paso"}
+                </p>
               )}
             </div>
           )}

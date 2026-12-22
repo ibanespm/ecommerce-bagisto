@@ -21,7 +21,7 @@ export default function CheckoutSkeleton() {
         <div className="h-12 w-24 rounded-full bg-gray-300 dark:bg-gray-700" />
       </div>
 
-      {[2, 3, 4, 5].map((step) => (
+      {[2, 3, 4].map((step) => (
         <div key={step} className="flex items-center gap-3">
           <div className="h-6 w-6 rounded-full bg-gray-300 text-center text-sm text-black dark:bg-gray-700 dark:text-white">
             {step}

@@ -18,11 +18,12 @@ const Shipping: FC<{
   const { data, loading: isLoading } = useQuery<GetCheckoutShippingRatesData>(GET_CHECKOUT_SHIPPING_RATES, {
     variables: { token: token || "" },
     skip: !token,
-    fetchPolicy: "cache-first",
+    // Dependen del departamento y del monto: no reutilizar los de una dirección anterior.
+    fetchPolicy: "cache-and-network",
     nextFetchPolicy: "cache-first",
   });
 
-  if (isLoading && !data) {
+  if (isLoading) {
     return <CartCheckoutPageSkeleton />;
   }
 

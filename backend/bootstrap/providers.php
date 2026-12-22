@@ -98,4 +98,5 @@ return [
      * Paquetes propios de Sumaq Import.
      */
     Sumaq\MercadoPago\Providers\MercadoPagoServiceProvider::class,
+    Sumaq\Tienda\Providers\TiendaServiceProvider::class,
 ];

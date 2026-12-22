@@ -11,6 +11,14 @@ import { ShippingMethodType } from "@components/checkout/type";
 import { useDispatch } from "react-redux";
 import { updateCart } from "@/store/slices/cart-slice";
 
+const formatSoles = (price?: number | string) => `S/ ${Number(price ?? 0).toFixed(2)}`;
+
+/** Con costo: precio y detalle. Sin costo: el detalle explica si es gratis o se coordina. */
+const describeRate = (method: ShippingMethodType) =>
+  [Number(method.price) > 0 ? formatSoles(method.price) : "", method.description || ""]
+    .filter(Boolean)
+    .join(" · ") || "Gratis";
+
 export default function ShippingMethod({
   shippingMethod,
   selectedShippingRate,
@@ -45,7 +53,7 @@ export default function ShippingMethod({
   const { control, handleSubmit } = useForm({
     mode: "onSubmit",
     defaultValues: {
-      method: selectedShippingRate ?? "",
+      method: selectedShippingRate || shippingMethod?.[0]?.method || "",
     },
   });
 
@@ -96,7 +104,7 @@ export default function ShippingMethod({
                   <CustomRadio
                     key={method?.code}
                     className="inset-0 my-1 border border-solid border-neutral-300 dark:border-neutral-500"
-                    description={"$" + method?.price}
+                    description={describeRate(method)}
                     value={method?.method ?? ""}
                   >
                     <span className="text-neutral-700 dark:text-white">
@@ -125,7 +133,7 @@ export default function ShippingMethod({
               Método de envío
             </p>
             <p className="text-base font-normal">
-              {selectedMethodTitle} (${selectedMethodPrice})
+              {selectedMethodTitle}{Number(selectedMethodPrice) > 0 ? ` (${formatSoles(selectedMethodPrice)})` : ""}
             </p>
           </div>
           <div className="flex">
@@ -144,7 +152,7 @@ export default function ShippingMethod({
               Método de envío
             </p>
             <p className="text-base font-normal">
-              {selectedMethodTitle} (${selectedMethodPrice})
+              {selectedMethodTitle}{Number(selectedMethodPrice) > 0 ? ` (${formatSoles(selectedMethodPrice)})` : ""}
             </p>
           </div>
 

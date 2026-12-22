@@ -18,7 +18,9 @@ services:
   queue:
     build: ./docker/php
     working_dir: /var/www/html
-    command: php artisan queue:work --queue=default,api-logs --sleep=3 --tries=3
+    # El proceso termina al pasar de --memory: debe reiniciarse solo o los correos se quedan en espera.
+    restart: unless-stopped
+    command: php artisan queue:work --queue=default,api-logs --sleep=3 --tries=3 --memory=256
     volumes:
       - ./backend:/var/www/html
       - vendor:/var/www/html/vendor

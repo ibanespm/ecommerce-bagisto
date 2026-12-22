@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import LogoIcon from "@components/common/icons/LogoIcon";
-import Email from "./Email";
 import { GuestAddAdressForm } from "./GuestAddAdressForm";
 import Shipping from "./shipping";
 import Payment from "./payment";
@@ -73,16 +72,9 @@ export default function Stepper({
     const shippingRequired = isShippingRequired(cart);
     const allSteps = [
       {
-        id: 1,
-        key: "email",
-        title: "Correo",
-        href: "/checkout",
-        component: <Email />,
-      },
-      {
         id: 2,
         key: "address",
-        title: "Dirección",
+        title: "Tus datos y entrega",
         href: "/checkout",
         component:
           <GuestAddAdressForm

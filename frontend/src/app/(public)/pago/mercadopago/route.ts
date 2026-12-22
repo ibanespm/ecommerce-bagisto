@@ -7,11 +7,11 @@ import { GUEST_CART_ID, GUEST_CART_TOKEN, IS_GUEST, ORDER_ID } from "@/utils/con
  * Mercado Pago redirige aquí con ?payment_id=...&status=...&external_reference=...
  * No se confía en esos parámetros: se pide al backend que consulte el pago en la API de
  * Mercado Pago y cree el pedido (backend/packages/Sumaq/MercadoPago). Según el resultado:
- *   aprobado  → /success (con la cookie order_id que lee esa página)
+ *   aprobado  → /pedido/{referencia} (constancia con el detalle de la compra)
  *   pendiente → /pago/resultado?estado=pendiente (pedido creado, pago por confirmar)
  *   otro      → /pago/resultado?estado=... (el carrito sigue activo para reintentar)
  */
-type Confirmacion = { estado?: string; pedido?: string | null };
+type Confirmacion = { estado?: string; pedido?: string | null; referencia?: string | null };
 
 const BACKEND = (process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT || "").replace(/\/$/, "");
 
@@ -40,7 +40,8 @@ export async function GET(request: NextRequest) {
   const pedido = data?.pedido ?? "";
 
   if (estado === "aprobado" && pedido) {
-    const response = redirectTo(request, "/success");
+    // Sin referencia (backend anterior): página simple que lee la cookie order_id.
+    const response = redirectTo(request, data?.referencia ? `/pedido/${data.referencia}` : "/success");
     response.cookies.set(ORDER_ID, pedido, {
       path: "/",
       sameSite: "lax",

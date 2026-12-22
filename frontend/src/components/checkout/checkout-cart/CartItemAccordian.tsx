@@ -4,7 +4,7 @@ import { Price } from "@components/theme/ui/Price";
 import { NextImage } from "@components/common/NextImage";
 import { Accordion, AccordionItem } from "@heroui/accordion";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
-import { createUrl, getCartItemImageUrl, isShippingRequired, safeParse } from "@utils/helper";
+import { createUrl, getCartItemImageUrl, isShippingRequired } from "@utils/helper";
 import Link from "next/link";
 import type { CartItemEdge, CartSummaryView } from "@/types/cart/type";
 
@@ -139,8 +139,8 @@ export default function CartItemAccordion({
                   />
                 ) : shippingRequired ? (
                   <p className="text-right text-base">
-                    Se calcula en el siguiente paso
-                  </p>
+                  {cartItems?.selectedShippingRate ? "No se cobra ahora" : "Se elige en el siguiente paso"}
+                </p>
                 ) : (
                   <Price
                     amount={"0"}

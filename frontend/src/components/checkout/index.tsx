@@ -5,7 +5,7 @@ import { CartSkeleton } from "../common/skeleton/ProductCartSkeleton";
 import { useCartDetail } from "@/utils/hooks/useCartDetail";
 import CheckoutCart from "./checkout-cart/CheckoutCart";
 import Stepper from "./stepper";
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useScrollToTop } from "@/utils/hooks/useScrollTo";
 import { useAddressesFromApi } from "@utils/hooks/getAddress";
 
@@ -16,10 +16,14 @@ interface CheckOutProps {
 }
 
 const CheckOut = ({ step }: CheckOutProps) => {
-  const { isLoading, getCartDetail } = useCartDetail();
+  const { isLoading: isFetching, getCartDetail } = useCartDetail();
+  const [requested, setRequested] = useState(false);
   const { billingAddress, shippingAddress } = useAddressesFromApi(true);
   const cartDetail = useAppSelector((state) => state.cartDetail);
   const cartItems = cartDetail?.cart;
+  // La pantalla de carga sale sólo mientras no hay carrito: si apareciera al refrescarlo,
+  // el formulario se volvería a crear y el cliente perdería lo que ya escribió.
+  const isLoading = !cartItems && (isFetching || !requested);
   const selectedShippingRate = cartItems?.selectedShippingRate;
   const selectedShippingRateTitle = cartItems?.selectedShippingRateTitle;
   const selectedPayment = cartItems?.paymentMethod;
@@ -27,7 +31,7 @@ const CheckOut = ({ step }: CheckOutProps) => {
   useScrollToTop();
 
   useEffect(() => {
-    getCartDetail();
+    getCartDetail().finally(() => setRequested(true));
   }, [getCartDetail]);
 
 

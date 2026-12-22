@@ -129,13 +129,40 @@ ejecución es nulo si están desactivados.
 - Métodos que traen credenciales de ejemplo (Stripe, Razorpay, PayU India, PhonePe, PayPal) aparecen
   en el checkout mientras estén activos: desactivarlos en el admin.
 
+- **Separa tu pedido por WhatsApp** (`moneytransfer`): crea el pedido *Pendiente* sin cobrar; al recibir el
+  dinero se crea la factura en el admin y el pedido pasa a pagado.
+
+## Paquete propio `Sumaq/Tienda`
+
+`backend/packages/Sumaq/Tienda` reúne lo particular de esta tienda, sin tocar Bagisto:
+
+| Pieza | Qué hace |
+|---|---|
+| `Config/carriers.php`, `Carriers/*` | Envíos `recojo`, `deliverylima` (Lima y Callao) y `provincia` (todos menos Callao). Tarifa fija por pedido (0 = se coordina) y "gratis desde", editables en *Configurar → Ventas → Métodos de envío* |
+| `Services/Constancia.php` | Detalle del pedido para la tienda. Referencia firmada `{id}-{hmac}` con `APP_KEY` |
+| `GET /api/tienda/pedido/{referencia}` | Datos de la constancia (página `/pedido/{referencia}` de Next) |
+| `GET /api/tienda/referencia?pedido=ID` | Entrega la referencia sólo si el token es del carrito o cliente que compró |
+| `Resources/views/shop` | Correos de pedido y factura con el detalle (tienen prioridad sobre `Webkul/Shop`) |
+| `artisan sumaq:configurar [--simular]` | Carga nombres en español, datos del negocio, categorías, marcas, envíos y pagos. Idempotente: no pisa lo editado en el admin |
+| `artisan sumaq:mercadopago` | Valida y guarda el Access Token (se escribe oculto) e indica si la cuenta es de prueba o real |
+
+**Correo opcional:** Bagisto exige un correo por pedido. Si el cliente no lo da, la tienda guarda
+`<celular>@sin-correo.invalid` (`frontend/src/lib/peru.ts`); el paquete descarta los envíos a ese dominio y
+no se manda a Mercado Pago. DNI/RUC se guarda en el campo `company_name` de la dirección.
+
+**`negocio.json`:** `sumaq:configurar` lee los datos del negocio de `backend/storage/app/negocio.json`, que
+no está en git (datos personales). Claves: `tienda, descripcion, titular, ruc, direccion, direccion_corta,
+ciudad, telefonos[], correo, correo_pedidos, reemplazar[], horario, mapa, redes{}, separacion,
+paginas{envios, contacto}`.
+
 ## Pendientes conocidos
 
 - **PayU Perú**: el paquete `backend/packages/Webkul/PayU` que trae Bagisto es **PayU India**
   (`secure.payu.in`). Para PayU Perú (PayU Latam: WebCheckout / API de pagos) hay que
   desarrollar o adaptar el método de pago y conectarlo al checkout de Next.
-- Campos de Perú (DNI/RUC, ubigeo departamento/provincia/distrito) e IGV: revisar que estén
-  completos en checkout y en el admin.
+- Ubigeo: el checkout pide departamento (lista) y distrito (texto libre); no hay lista encadenada
+  departamento → provincia → distrito.
+- IGV: los precios se muestran como finales; no hay tasa configurada en *Configuraciones → Impuestos*.
 - `robots.txt` anuncia `/sitemap.xml`, que la tienda Next aún no genera.
 - Webhook de revalidación (`/api/revalidate`) inactivo: requiere `BAGISTO_REVALIDATION_SECRET`.
   Mientras tanto, los cambios del admin se ven en la tienda en ≤ 60 s.

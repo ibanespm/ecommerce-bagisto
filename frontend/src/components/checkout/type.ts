@@ -12,6 +12,7 @@ export type ShippingMethodType = {
   label?: string;
   price?: number | string;
   code?: string;
+  description?: string | null;
 };
 
 export type EmailFormValues = { email: string };

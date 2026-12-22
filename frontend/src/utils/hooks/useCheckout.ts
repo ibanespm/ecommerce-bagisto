@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useMutation } from "@apollo/client/react";
 import type { ErrorLike } from "@apollo/client";
 import { useRouter } from "next/navigation";
@@ -46,6 +47,7 @@ export const useCheckout = () => {
   const dispatch = useDispatch();
   const { getCartDetail } = useCartDetail();
   const cart = useAppSelector((state) => state.cartDetail.cart);
+  const cartToken = useRef<string | null>(null);
 
   const handleMutationError = (error: ErrorLike) => {
     showToast(error.message || "Ocurrió un error", "danger");
@@ -142,7 +144,7 @@ export const useCheckout = () => {
   const [placeOrder, { loading: isPlaceOrder }] = useMutation<PlaceOrderData>(
     CREATE_CHECKOUT_ORDER,
     {
-      onCompleted: (response) => {
+      onCompleted: async (response) => {
         const responseData = response?.createCheckoutOrder?.checkoutOrder;
 
         // Pasarela con redirección (Mercado Pago): la API NO crea el pedido todavía
@@ -161,8 +163,10 @@ export const useCheckout = () => {
         if (responseData?.success && targetOrderId) {
           showToast("¡Pedido realizado con éxito!", "success");
           setCookie(ORDER_ID, targetOrderId);
+          // Con el token del carrito, antes de que savePlaceOrder lo renueve.
+          const referencia = await fetchOrderReference(targetOrderId, cartToken.current);
           dispatch(clearCart());
-          router.replace("/success");
+          router.replace(referencia ? `/pedido/${referencia}` : "/success");
           return;
         }
 
@@ -174,6 +178,7 @@ export const useCheckout = () => {
 
   const savePlaceOrder = async () => {
     const token = getCartToken();
+    cartToken.current = token;
     const { data } = await placeOrder({
       variables: {
         token: token || "",
@@ -202,6 +207,20 @@ export const useCheckout = () => {
     savePlaceOrder,
   };
 };
+
+/** Referencia firmada para abrir la constancia (/pedido/{referencia}); null si no se pudo obtener. */
+async function fetchOrderReference(pedido: string, token: string | null): Promise<string | null> {
+  try {
+    const res = await fetch("/api/pedido", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token ?? ""}` },
+      body: JSON.stringify({ pedido }),
+    });
+    return ((await res.json()) as { referencia?: string | null }).referencia ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Pasarelas a las que se permite enviar al cliente. Otras URLs de redirección

@@ -108,7 +108,8 @@
             "Webkul\\Tax\\": "packages/Webkul/Tax/src",
             "Webkul\\Theme\\": "packages/Webkul/Theme/src",
             "Webkul\\User\\": "packages/Webkul/User/src",
-            "Sumaq\\MercadoPago\\": "packages/Sumaq/MercadoPago/src"
+            "Sumaq\\MercadoPago\\": "packages/Sumaq/MercadoPago/src",
+            "Sumaq\\Tienda\\": "packages/Sumaq/Tienda/src"
         }
     },
     "autoload-dev": {
