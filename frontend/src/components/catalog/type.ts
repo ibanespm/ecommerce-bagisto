@@ -136,6 +136,7 @@ export interface ProductNode {
   baseImageUrl?: string;
   price?: string | number | { value?: number; currencyCode?: string } | null;
   minimumPrice?: string | number;
+  regularMinimumPrice?: string | number;
   priceHtml?: {
     currencyCode?: string;
   };

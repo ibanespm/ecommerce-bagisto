@@ -1,10 +1,15 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { MappedCheckoutAddress } from "@/types/checkout/type";
 import { isObject } from "@/utils/type-guards";
 import { useCheckout } from "@utils/hooks/useCheckout";
 import { ProceedToCheckout } from "../ProceedToCheckout";
 import { correoVisible } from "@/lib/peru";
+import { MERCADO_PAGO } from "@/lib/pago-rapido";
+import { useAppSelector } from "@/store/hooks";
+import { formatPrice } from "@/utils/helper";
+import { CURRENCY_CODE } from "@/utils/constants";
 
 const addressLine = (a?: MappedCheckoutAddress | null) =>
   [`${a?.firstName ?? ""} ${a?.lastName ?? ""}`.trim(), a?.companyName, a?.address, a?.city, a?.state]
@@ -28,6 +33,14 @@ export default function OrderReview({
 }) {
   const { isPlaceOrder, savePlaceOrder } = useCheckout();
   const { handleSubmit } = useForm();
+  const cart = useAppSelector((state) => state.cartDetail.cart);
+  const conMercadoPago = cart?.paymentMethod === MERCADO_PAGO;
+  // En el celular el botón de pagar quedaba por debajo de lo visible.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, []);
+
   const onSubmit = () => {
     savePlaceOrder();
   };
@@ -92,10 +105,14 @@ export default function OrderReview({
         )}
       </div>
       <div className="flex flex-col gap-6">
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form ref={formRef} onSubmit={handleSubmit(onSubmit)}>
           <div className="justify-self-end">
             <ProceedToCheckout
-              buttonName="Realizar pedido"
+              buttonName={
+                conMercadoPago
+                  ? `Pagar ${formatPrice(String(cart?.grandTotal ?? 0), CURRENCY_CODE)} con Mercado Pago`
+                  : "Realizar pedido"
+              }
               pending={isPlaceOrder}
             />
           </div>

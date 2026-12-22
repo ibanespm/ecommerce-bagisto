@@ -13,7 +13,9 @@ import { ProductReviewEdge } from "@components/catalog/review/ReviewDetail";
 import { AttributeData } from "@/types/types";
 import { ProductSwatchReview, SuperAttributeOption, AttributeValueNode, BookingProduct } from "@/types/category/type";
 import { VariantSuperAttribute } from "@utils/hooks/useVariantInfo";
-import { safeCurrencyCode, safePriceValue, safeParse } from "@utils/helper";
+import { safeCurrencyCode, safePriceValue, safeParse, formatPrice } from "@utils/helper";
+import { cardPricing, discountPercent } from "@/utils/product-card";
+import DescuentoBadge from "./DescuentoBadge";
 import Breadcrumb from "@components/common/Breadcrumb";
 import { CalendarIcon, MapPinIcon } from "@heroicons/react/24/outline";
 
@@ -33,6 +35,8 @@ export function ProductDescription({
 }) {
   const priceValue = safePriceValue(product);
   const currencyCode = safeCurrencyCode(product);
+  // Usa el precio vigente: una oferta vencida o futura no se muestra.
+  const pricing = cardPricing(product);
   const configurableProductIndexData = (safeParse(
     productSwatchReview?.combinations
   ) || []) as never[];
@@ -138,25 +142,30 @@ export function ProductDescription({
 
         <div className="flex w-auto justify-between items-baseline gap-y-2 py-4 xs:flex-row xs:gap-y-0 sm:py-6 flex-wrap">
           <div className="flex gap-4 items-baseline">
-            {product?.type === "configurable" && !product?.specialPrice && (
+            {product?.type === "configurable" && !pricing.specialPrice && (
               <p className="text-base text-gray-600 dark:text-gray-400">
                 Desde
               </p>
             )}
 
-            {product?.specialPrice ? (
-              <div className="flex items-center gap-3">
-                <Price
-                  amount={String(product.specialPrice)}
-                  currencyCode={currencyCode}
-                  className="font-outfit text-2xl md:text-3xl font-bold text-black dark:text-white"
-                />
-                <Price
-                  amount={String(product.price)}
-                  currencyCode={currencyCode}
-                  className="font-outfit text-xl md:text-2xl font-medium text-selected-black dark:text-selected-white"
-                  style={{ textDecoration: 'line-through', textDecorationColor: '#525252', textDecorationThickness: '2px' }}
-                />
+            {pricing.specialPrice ? (
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Price
+                    amount={pricing.specialPrice}
+                    currencyCode={currencyCode}
+                    className="font-outfit text-3xl font-extrabold text-sale md:text-4xl"
+                  />
+                  <Price
+                    amount={pricing.price}
+                    currencyCode={currencyCode}
+                    className="font-outfit text-lg font-medium text-neutral-500 line-through md:text-xl dark:text-neutral-300"
+                  />
+                  <DescuentoBadge size="lg" percent={discountPercent(pricing)} />
+                </div>
+                <p className="mt-1 text-sm font-semibold text-sale">
+                  Ahorras {formatPrice(String(Number(pricing.price) - Number(pricing.specialPrice)), currencyCode)}
+                </p>
               </div>
             ) : product?.type === "simple" ? (
               <Price

@@ -386,8 +386,8 @@ html[data-palette="azul"] {
   --color-accent-strong: #062a4f;
   --color-info: #0ac6fb;
   --color-tertiary: #1e88e5;       /* "Más vendido" */
-  --color-sale: #1e88e5;           /* -% y "Ahorras" */
-  --color-sale-soft: #e6f7fe;
+  --color-sale: #d3121f;           /* precio en oferta, -% y "Ahorras": rojo para que destaque */
+  --color-sale-soft: #fdecec;
   --color-novenary: #e6f7fe;
   --color-denary: #0b5cad;
   --color-surface-cool: #f3fbff;

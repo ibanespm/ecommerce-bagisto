@@ -83,11 +83,12 @@ export const useCheckout = () => {
   const [saveShipping, { loading: isSaving }] = useMutation<CreateCheckoutShippingMethodData>(
     CREATE_CHECKOUT_SHIPPING_METHODS,
     {
-      onCompleted: (response) => {
+      onCompleted: async (response) => {
         const responseData =
           response?.createCheckoutShippingMethod?.checkoutShippingMethod;
         if (responseData?.success) {
-          getCartDetail();
+          // Se espera: si llegara después de elegir el pago, borraría el método elegido.
+          await getCartDetail();
           showToast("Método de envío guardado correctamente", "success");
           router.replace("/checkout?step=payment");
         } else {

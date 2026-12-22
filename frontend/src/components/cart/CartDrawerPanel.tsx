@@ -15,17 +15,13 @@ import CloseCart from "../common/icons/cart/CloseCart";
 import { DeleteItemButton } from "../common/icons/cart/DeleteItemButton";
 import { EditItemQuantityButton } from "../common/icons/cart/EditItemQuantityButton";
 import { NextImage } from "@components/common/NextImage";
-import { isObject } from "@utils/type-guards";
-import LoadingDots from "@components/common/icons/LoadingDots";
-import { useFormStatus } from "react-dom";
-import { redirectToCheckout } from "@/utils/actions";
-import { EMAIL, getLocalStorage } from "@/store/local-storage";
 import Link from "next/link";
-import { createUrl, getCartItemImageUrl, isCheckout, safeParse } from "@utils/helper";
+import { createUrl, getCartItemImageUrl } from "@utils/helper";
 import MobileNavHeader from "../layout/navbar/MobileNavHeader";
 import { HideMainNavOnMobile } from "@/components/common/HideMainNavOnMobile";
 import type { CartItemEdge, CartSummaryView } from "@/types/cart/type";
 import WhatsAppButton from "@/components/common/WhatsAppButton";
+import BotonesPago from "./BotonesPago";
 
 function EmptyCart() {
   return (
@@ -150,8 +146,10 @@ function CartSummary({
         />
       </div>
 
+      <BotonesPago cart={cart} billingAddress={billingAddress} />
+
       <WhatsAppButton
-        className="mb-2"
+        className="mt-2"
         label="Enviar pedido por WhatsApp"
         message={
           `Hola, quiero hacer este pedido:\n` +
@@ -161,17 +159,6 @@ function CartSummary({
           `\nTotal: ${CURRENCY_CODE} ${Number(cart?.grandTotal ?? 0).toFixed(2)}`
         }
       />
-
-      <form action={redirectToCheckout}>
-        <CheckoutButton
-          cartDetails={cart?.items?.edges ?? []}
-          isGuest={!!cart?.isGuest}
-          isEmail={cart?.customerEmail ?? getLocalStorage(EMAIL)}
-          isSelectShipping={cart?.selectedShippingRate != null}
-          isSelectAddress={isObject(billingAddress)}
-          isSelectPayment={cart?.paymentMethod != null}
-        />
-      </form>
     </div>
   );
 }
@@ -205,51 +192,6 @@ function CartBody({
       </ul>
       <CartSummary cart={cartData} billingAddress={billingAddress} />
     </div>
-  );
-}
-
-function CheckoutButton({
-  cartDetails,
-  isGuest,
-  isEmail,
-  isSelectAddress,
-  isSelectShipping,
-  isSelectPayment,
-}: {
-  cartDetails: CartItemEdge[];
-  isGuest: boolean;
-  isEmail: string;
-  isSelectAddress: boolean;
-  isSelectShipping: boolean;
-  isSelectPayment: boolean;
-}) {
-  const { pending } = useFormStatus();
-
-  return (
-    <>
-      <input
-        name="url"
-        type="hidden"
-        value={isCheckout(
-          cartDetails,
-          isGuest,
-          isEmail,
-          isSelectAddress,
-          isSelectShipping,
-          isSelectPayment,
-        )}
-      />
-      <button
-        className={clsx(
-          "block w-full rounded-md bg-primary p-3 text-center text-sm font-medium text-white opacity-90 hover:opacity-100",
-          pending ? "cursor-wait" : "cursor-pointer",
-        )}
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? <LoadingDots className="bg-white" /> : "Ir a pagar"}
-      </button>
-    </>
   );
 }
 

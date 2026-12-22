@@ -15,6 +15,32 @@ const INTERVAL = 5000;
 const DURATION = 700;
 
 /**
+ * Imagen de una diapositiva. Se piden todas al cargar la página: con carga diferida el
+ * navegador recién las bajaba al aparecer y el banner se veía vacío. Si una falla, reintenta.
+ */
+function BannerImage({ src, alt, first }: { src: string; alt: string; first: boolean }) {
+  const [intento, setIntento] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  return (
+    <Image
+      key={intento}
+      src={src}
+      alt={alt}
+      fill
+      draggable={false}
+      className="object-cover"
+      loading="eager"
+      fetchPriority={first ? "high" : "low"}
+      sizes="(min-width: 1024px) 75vw, 100vw"
+      onError={() => {
+        if (intento < 3) timer.current = setTimeout(() => setIntento(intento + 1), 800 * (intento + 1));
+      }}
+    />
+  );
+}
+
+/**
  * Carrusel de banners (Configuración > Temas > Banner principal).
  * Las diapositivas se deslizan de derecha a izquierda y el ciclo es continuo:
  * se clona la primera al final y, al llegar a ella, se salta sin animación al inicio.
@@ -89,7 +115,7 @@ const ImageCarousel: FC<ImageCarouselProps> = ({ options }) => {
   return (
     <section className="w-full">
       <div
-        className="group relative w-full select-none overflow-hidden rounded-lg" style={{ aspectRatio: "1600 / 560" }}
+        className="group relative w-full select-none overflow-clip rounded-lg bg-gradient-to-br from-brand-dark to-brand" style={{ aspectRatio: "1600 / 560" }}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onTouchStart={(e) => (startX.current = e.touches[0].clientX)}
@@ -108,15 +134,7 @@ const ImageCarousel: FC<ImageCarouselProps> = ({ options }) => {
             const alt = img.title || `Banner ${(i % count) + 1}`;
             const pic = (
               <div className="relative h-full w-full">
-                <Image
-                  src={getFullImageUrl(img.image)}
-                  alt={alt}
-                  fill
-                  draggable={false}
-                  className="object-cover"
-                  priority={i === 0}
-                  sizes="100vw"
-                />
+                <BannerImage src={getFullImageUrl(img.image)} alt={alt} first={i === 0} />
               </div>
             );
             return (

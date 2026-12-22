@@ -2,20 +2,16 @@
 
 import clsx from "clsx";
 import { ShoppingCartIcon } from "@heroicons/react/24/outline";
-import { DEFAULT_OPTION, NOT_IMAGE } from "@/utils/constants";
+import { CURRENCY_CODE, DEFAULT_OPTION, NOT_IMAGE } from "@/utils/constants";
 import { useAppSelector } from "@/store/hooks";
 import { Price } from "@/components/theme/ui/Price";
 import { DeleteItemButton } from "@/components/common/icons/cart/DeleteItemButton";
 import { EditItemQuantityButton } from "@/components/common/icons/cart/EditItemQuantityButton";
 import { useCartDetail } from "@utils/hooks/useCartDetail";
 import Image from "next/image";
-import { isObject } from "@utils/type-guards";
-import LoadingDots from "@components/common/icons/LoadingDots";
-import { useFormStatus } from "react-dom";
-import { redirectToCheckout } from "@/utils/actions";
-import { EMAIL, getLocalStorage } from "@/store/local-storage";
+import BotonesPago from "@/components/cart/BotonesPago";
 import Link from "next/link";
-import { createUrl, getCartItemImageUrl, isCheckout, safeParse } from "@utils/helper";
+import { createUrl, getCartItemImageUrl } from "@utils/helper";
 import { useAddressesFromApi } from "@utils/hooks/getAddress";
 import type { CartSummaryView, CartItemEdge } from "@/types/cart/type";
 import MobileNavHeader from "@/components/layout/navbar/MobileNavHeader";
@@ -127,7 +123,7 @@ export default function CartPage() {
                             <Price
                               amount={item?.node?.price}
                               className="flex justify-end space-y-2 text-right font-outfit text-base font-medium"
-                              currencyCode={"USD"}
+                              currencyCode={CURRENCY_CODE}
                             />
                             <div className="flex items-center gap-x-2">
                               <DeleteItemButton item={item} />
@@ -153,7 +149,7 @@ export default function CartPage() {
                     <Price
                       amount={String(cartDetail?.cart?.taxAmount ?? 0)}
                       className="text-right text-base font-medium text-black dark:text-white"
-                      currencyCode={"USD"}
+                      currencyCode={CURRENCY_CODE}
                     />
                   </div>
                 )}
@@ -164,24 +160,11 @@ export default function CartPage() {
                   <Price
                     amount={String(cartDetail?.cart?.grandTotal ?? 0)}
                     className="text-right text-base font-medium text-black dark:text-white"
-                    currencyCode={"USD"}
+                    currencyCode={CURRENCY_CODE}
                   />
                 </div>
 
-                <form action={redirectToCheckout}>
-                  <CheckoutButton
-                    cartDetails={cartObj?.items?.edges ?? []}
-                    isGuest={cartObj?.isGuest ?? false}
-                    isEmail={
-                      cartObj?.customerEmail ?? getLocalStorage(EMAIL)
-                    }
-                    isSelectShipping={
-                      cartObj?.selectedShippingRate != null
-                    }
-                    isSeclectAddress={isObject(billingAddress)}
-                    isSelectPayment={cartObj?.paymentMethod != null}
-                  />
-                </form>
+                <BotonesPago cart={cartObj} billingAddress={billingAddress} />
               </div>
             </div>
           )}
@@ -189,52 +172,6 @@ export default function CartPage() {
 
 
       </div>
-    </>
-  );
-}
-
-function CheckoutButton({
-  cartDetails,
-  isGuest,
-  isEmail,
-  isSeclectAddress,
-  isSelectShipping,
-  isSelectPayment,
-}: {
-  cartDetails: CartItemEdge[];
-  isGuest: boolean;
-  isEmail: string;
-  isSeclectAddress: boolean;
-  isSelectShipping: boolean;
-  isSelectPayment: boolean;
-}) {
-  const { pending } = useFormStatus();
-  const email = isEmail;
-
-  return (
-    <>
-      <input
-        name="url"
-        type="hidden"
-        value={isCheckout(
-          cartDetails,
-          isGuest,
-          email,
-          isSeclectAddress,
-          isSelectShipping,
-          isSelectPayment,
-        )}
-      />
-      <button
-        className={clsx(
-          "block w-full rounded-full bg-primary p-3 text-center text-sm font-medium text-white opacity-90 hover:opacity-100",
-          pending ? "cursor-wait" : "cursor-pointer",
-        )}
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? <LoadingDots className="bg-white" /> : "Ir a pagar"}
-      </button>
     </>
   );
 }

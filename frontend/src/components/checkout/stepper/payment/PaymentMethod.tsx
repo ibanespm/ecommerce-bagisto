@@ -2,13 +2,14 @@
 
 import { Controller, FieldValues, useForm } from "react-hook-form";
 import { RadioGroup } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCustomToast } from "@utils/hooks/useToast";
 import { useCheckout } from "@utils/hooks/useCheckout";
 import { ProceedToCheckout } from "../ProceedToCheckout";
 import { CustomRadio } from "@components/checkout/CustomRadio";
 import { useDispatch } from "react-redux";
 import { updateCart } from "@/store/slices/cart-slice";
+import { esPagoRapido, MERCADO_PAGO, setPagoRapido } from "@/lib/pago-rapido";
 import type { CheckoutPaymentMethod } from "@/types/checkout/type";
 
 export default function PaymentMethod({
@@ -41,10 +42,12 @@ export default function PaymentMethod({
     }
   }
 
+  const ofreceMercadoPago = !!methods?.some((m) => m?.method === MERCADO_PAGO);
+
   const { handleSubmit, control } = useForm({
     mode: "onSubmit",
     defaultValues: {
-      method: selectedPayment ?? "",
+      method: selectedPayment || (ofreceMercadoPago ? MERCADO_PAGO : ""),
     },
   });
 
@@ -73,6 +76,16 @@ export default function PaymentMethod({
       showToast("No se pudo guardar el método de pago. Inténtalo de nuevo.");
     }
   };
+
+  // Eligió "Pago rápido con Mercado Pago" en el carrito: se guarda por él, una sola vez.
+  // Si algo falla queda el formulario normal, con Mercado Pago ya marcado.
+  const autoEnviado = useRef(false);
+  useEffect(() => {
+    if (currentStep !== "payment" || autoEnviado.current || !ofreceMercadoPago || !esPagoRapido()) return;
+    autoEnviado.current = true;
+    setPagoRapido(false);
+    void handleSubmit(onSubmit)();
+  });
 
   const methodForm = (
     <div className="mt-6">

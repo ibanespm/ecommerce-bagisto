@@ -34,6 +34,7 @@ categories {
       }
     }
     minimumPrice
+    regularMinimumPrice
     specialPrice
     isSaleable
     groupedProducts {

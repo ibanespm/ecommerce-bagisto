@@ -297,6 +297,39 @@ class ConfigurarTienda extends Command
         }
     }
 
+    /**
+     * Añade al bloque "Menú principal y contacto" las redes que aún no estén, sin tocar lo demás.
+     */
+    protected function redesFaltantes(array $redes): void
+    {
+        $filas = DB::table('theme_customization_translations as t')
+            ->join('theme_customizations as c', 'c.id', '=', 't.theme_customization_id')
+            ->where('c.type', 'footer_links')->where('c.name', 'like', 'Men%')->where('t.locale', 'es')
+            ->get(['t.id', 't.options']);
+
+        foreach ($filas as $fila) {
+            $opciones = json_decode($fila->options, true);
+            $contacto = array_values($opciones['column_3'] ?? []);
+            $titulos = array_map(fn ($e) => mb_strtolower($e['title'] ?? ''), $contacto);
+
+            foreach ($redes as $red => $url) {
+                if (in_array(mb_strtolower($red), $titulos, true)) {
+                    continue;
+                }
+
+                $contacto[] = ['url' => $url, 'title' => $red, 'sort_order' => count($contacto) + 1];
+                $this->anotar("Red social: $red");
+            }
+
+            if (count($contacto) > count($titulos)) {
+                $opciones['column_3'] = $contacto;
+                DB::table('theme_customization_translations')->where('id', $fila->id)->update([
+                    'options' => json_encode($opciones, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ]);
+            }
+        }
+    }
+
     protected function temaYPaginas(array $n): void
     {
         $this->bloque('footer_links', '999999999', function (array $o) use ($n) {
@@ -327,6 +360,8 @@ class ConfigurarTienda extends Command
 
             return $o;
         });
+
+        $this->redesFaltantes($n['redes']);
 
         $this->bloque('services_content', 'PayU', function (array $o) {
             foreach ($o['services'] as &$servicio) {

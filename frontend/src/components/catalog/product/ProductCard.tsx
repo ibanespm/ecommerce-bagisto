@@ -6,7 +6,8 @@ import { CompareToggle } from "@/components/catalog/product/CompareToggle";
 import { NextImage } from "@/components/common/NextImage";
 import { Price } from "@/components/theme/ui/Price";
 import WhatsAppButton from "@/components/common/WhatsAppButton";
-import { Flame, Star } from "lucide-react";
+import { Star, Trophy } from "lucide-react";
+import DescuentoBadge from "./DescuentoBadge";
 import { getCardSettings } from "@/lib/card-settings";
 import type { CardExtras } from "@/utils/product-card";
 
@@ -72,12 +73,10 @@ export const ProductCard = async ({
         <div className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
           {cfg.bestseller && extras?.featured && (
             <span className="inline-flex items-center gap-1 rounded-md bg-tertiary px-2 py-1 text-[11px] font-bold text-white shadow">
-              <Flame size={12} aria-hidden /> Más vendido
+              <Trophy size={12} aria-hidden /> Más vendido
             </span>
           )}
-          {cfg.percent && onSale && (
-            <span className="rounded-md bg-sale px-2 py-1 text-[11px] font-bold text-white shadow">-{percent}%</span>
-          )}
+          {cfg.percent && onSale && <DescuentoBadge percent={percent} />}
           {cfg.isnew && extras?.isNew && !extras?.featured && (
             <span className="rounded-md bg-brand px-2 py-1 text-[11px] font-bold text-white shadow">Nuevo</span>
           )}
@@ -100,7 +99,7 @@ export const ProductCard = async ({
           )}
           {onSale ? (
             <span className="inline-flex flex-wrap items-baseline justify-center gap-x-2">
-              <Price amount={specialPrice} className="text-lg font-extrabold text-brand" currencyCode={currency} />
+              <Price amount={specialPrice} className="text-xl font-extrabold text-sale" currencyCode={currency} />
               {cfg.strike && (
                 <Price
                   amount={price}

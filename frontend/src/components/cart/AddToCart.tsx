@@ -11,7 +11,7 @@ import LoadingDots from "@components/common/icons/LoadingDots";
 import { getVariantInfo, VariantSuperAttribute } from "@utils/hooks/useVariantInfo";
 import { safeParse } from "@utils/helper";
 import { ProductSwatchReview, BookingProduct, BookingSelectionData, SuperAttributeOption, GroupedProductNode, BundleOptionNode } from "@/types/category/type";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import WhatsAppButton from "@/components/common/WhatsAppButton";
 
@@ -55,6 +55,8 @@ interface AddToCartFormData {
   bookingNote?: string;
 };
 
+const sinCambios = () => () => {};
+
 function SubmitButton({
   selectedVariantId,
   pending,
@@ -76,6 +78,8 @@ function SubmitButton({
   isBookingValid?: boolean;
   submitted?: boolean;
 }) {
+  // Hasta que carga el código de la página, un clic recargaría la página sin agregar nada.
+  const listo = useSyncExternalStore(sinCambios, () => true, () => false);
   const buttonClasses = clsx(
     "relative flex w-full cursor-pointer h-[55px] items-center justify-center gap-4 rounded-md bg-primary px-6 sm:px-20 tracking-wide text-white transition-opacity hover:opacity-90 font-outfit text-base",
   );
@@ -121,6 +125,7 @@ function SubmitButton({
       aria-disabled={pending}
       aria-label="Agregar al carrito"
       type="submit"
+      disabled={!listo}
       className={clsx(buttonClasses, {
         "hover:opacity-90": isFormValid,
         [disabledClasses]: pending,

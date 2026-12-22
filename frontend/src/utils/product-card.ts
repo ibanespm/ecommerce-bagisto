@@ -39,6 +39,12 @@ export function cardPricing(item: CardSource) {
   return { price: String(usesMin ? current : regular || current), specialPrice: undefined };
 }
 
+/** Descuento en % (0 si no hay oferta). */
+export function discountPercent({ price, specialPrice }: { price: string; specialPrice?: string }) {
+  const regular = Number(price);
+  return specialPrice && regular > 0 ? Math.round((1 - Number(specialPrice) / regular) * 100) : 0;
+}
+
 export function cardExtras(item: CardSource): CardExtras {
   // reviews es por producto (approvedReviews devuelve las de toda la tienda); se filtran las aprobadas.
   const edges = (item?.reviews?.edges ?? []).filter((e) => !e?.node?.status || e.node.status === "approved");

@@ -1,5 +1,4 @@
 "use server";
-import { redirect } from "next/navigation";
 import {
   createUserToLogin,
   getCustomerProfile,
@@ -42,12 +41,6 @@ interface RecoverLoginResult {
     };
   };
 }
-
-export async function redirectToCheckout(formData: FormData) {
-  const url = formData.get("url") as string;
-  redirect(url);
-}
-
 
 export async function createUser(formData: RegisterInputs) {
   try {

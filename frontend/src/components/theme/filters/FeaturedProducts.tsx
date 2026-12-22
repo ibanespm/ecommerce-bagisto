@@ -7,7 +7,8 @@ import { NextImage } from "@/components/common/NextImage";
 import { Price } from "@/components/theme/ui/Price";
 import { baseUrl, getImageUrl, NOT_IMAGE, CURRENCY_CODE } from "@/utils/constants";
 import FeaturedTicker from "./FeaturedTicker";
-import { cardPricing } from "@/utils/product-card";
+import { cardPricing, discountPercent } from "@/utils/product-card";
+import DescuentoBadge from "@/components/catalog/product/DescuentoBadge";
 
 /** Lista "Productos destacados" (los marcados como Destacado en el admin) para la columna izquierda. */
 export default async function FeaturedProducts({ limit = 8, visible = 3 }: { limit?: number; visible?: number }) {
@@ -52,8 +53,16 @@ export default async function FeaturedProducts({ limit = 8, visible = 3 }: { lim
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="line-clamp-2 text-sm font-semibold leading-snug text-neutral-800 dark:text-white">{p.name}</p>
-                  <Price amount={shown} className="text-sm font-extrabold text-brand" currencyCode={CURRENCY_CODE} />
+                  <p className="line-clamp-1 text-sm font-semibold leading-snug text-neutral-800 dark:text-white">{p.name}</p>
+                  <div className="flex flex-wrap items-center gap-x-1.5">
+                    <Price amount={shown} className={`text-sm font-extrabold ${pricing.specialPrice ? "text-sale" : "text-brand"}`} currencyCode={CURRENCY_CODE} />
+                    {pricing.specialPrice && (
+                      <>
+                        <Price amount={pricing.price} className="text-xs text-neutral-500 line-through" currencyCode={CURRENCY_CODE} />
+                        <DescuentoBadge size="sm" percent={discountPercent(pricing)} />
+                      </>
+                    )}
+                  </div>
                 </div>
               </Link>
             </li>
